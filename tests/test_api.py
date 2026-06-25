@@ -179,6 +179,7 @@ class TestReportEndpoints:
 
     def test_json_report_parseable(self, client: TestClient) -> None:
         import json
+
         response = client.post("/report/json", json=_GOOD_FORMATION)
         data = json.loads(response.content)
         assert "adjusted_score" in data

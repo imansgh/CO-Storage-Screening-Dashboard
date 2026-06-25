@@ -33,6 +33,7 @@ def suitability_matrix_chart(
 
     Returns:
         Plotly Figure object.
+
     """
     fig = go.Figure()
 

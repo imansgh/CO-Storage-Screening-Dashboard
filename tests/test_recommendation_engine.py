@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
-
+from cssd.capacity_engine import score_capacity
+from cssd.containment_engine import score_containment
+from cssd.injectivity_engine import score_injectivity
 from cssd.models.enums import RecommendationDecision, SuitabilityCategory
+from cssd.models.formation import FormationData
 from cssd.recommendation_engine.engine import categorise, recommend
 from cssd.risk_engine.engine import score_data_confidence
-from cssd.capacity_engine import score_capacity
-from cssd.injectivity_engine import score_injectivity
-from cssd.containment_engine import score_containment
-from cssd.models.formation import FormationData
 
 
 class TestCategorise:
@@ -104,7 +102,9 @@ class TestRecommend:
         assert isinstance(expl, str)
         assert len(expl) > 20
 
-    def test_dominant_limiting_factors_identified(self, unsuitable_formation: FormationData) -> None:
+    def test_dominant_limiting_factors_identified(
+        self, unsuitable_formation: FormationData
+    ) -> None:
         cap, inj, cont, dc = self._make_recommend_inputs(unsuitable_formation)
         _, _, _, _, limiting = recommend(
             adjusted_score=0.0,
@@ -121,14 +121,22 @@ class TestRecommend:
     def test_determinism(self, excellent_formation: FormationData) -> None:
         cap, inj, cont, dc = self._make_recommend_inputs(excellent_formation)
         r1 = recommend(
-            adjusted_score=85.0, category=SuitabilityCategory.EXCELLENT,
-            data_confidence=dc, capacity=cap, injectivity=inj,
-            containment=cont, hard_stops=[],
+            adjusted_score=85.0,
+            category=SuitabilityCategory.EXCELLENT,
+            data_confidence=dc,
+            capacity=cap,
+            injectivity=inj,
+            containment=cont,
+            hard_stops=[],
         )
         r2 = recommend(
-            adjusted_score=85.0, category=SuitabilityCategory.EXCELLENT,
-            data_confidence=dc, capacity=cap, injectivity=inj,
-            containment=cont, hard_stops=[],
+            adjusted_score=85.0,
+            category=SuitabilityCategory.EXCELLENT,
+            data_confidence=dc,
+            capacity=cap,
+            injectivity=inj,
+            containment=cont,
+            hard_stops=[],
         )
         assert r1[0] == r2[0]
         assert r1[1] == r2[1]

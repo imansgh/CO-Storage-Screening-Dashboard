@@ -11,11 +11,11 @@ All header rows use bold formatting and column widths are auto-fitted.
 from __future__ import annotations
 
 import io
-from datetime import datetime
 
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 
 from cssd.models.assessment import StorageAssessment
 
@@ -41,6 +41,7 @@ def build_excel(assessments: list[StorageAssessment]) -> bytes:
 
     Returns:
         Raw .xlsx bytes.
+
     """
     sorted_results = sorted(assessments, key=lambda a: a.adjusted_score, reverse=True)
     wb = openpyxl.Workbook()
@@ -59,7 +60,8 @@ def _write_summary_sheet(
     assessments: list[StorageAssessment],
 ) -> None:
     ws = wb.active
-    ws.title = "Portfolio Summary"  # type: ignore[union-attr]
+    assert ws is not None
+    ws.title = "Portfolio Summary"
 
     headers = [
         "Rank",
@@ -74,7 +76,7 @@ def _write_summary_sheet(
         "Hard Stops",
         "Assessed At (UTC)",
     ]
-    _write_header_row(ws, headers)  # type: ignore[arg-type]
+    _write_header_row(ws, headers)
 
     for rank, a in enumerate(assessments, 1):
         row = [
@@ -90,13 +92,13 @@ def _write_summary_sheet(
             "; ".join(a.hard_stops_triggered),
             a.assessed_at.strftime("%Y-%m-%d %H:%M UTC"),
         ]
-        ws.append(row)  # type: ignore[union-attr]
+        ws.append(row)
         # Category colour fill on score and category cells
         cat_fill = PatternFill("solid", fgColor=_CATEGORY_FILLS.get(a.category.value, "FFFFFF"))
         for col_idx in [4, 6]:
-            ws.cell(row=rank + 1, column=col_idx).fill = cat_fill  # type: ignore[union-attr]
+            ws.cell(row=rank + 1, column=col_idx).fill = cat_fill
 
-    _auto_width(ws)  # type: ignore[arg-type]
+    _auto_width(ws)
 
 
 def _write_component_sheet(
@@ -127,27 +129,29 @@ def _write_component_sheet(
     ]
     _write_header_row(ws, headers)
     for a in assessments:
-        ws.append([
-            a.formation_id,
-            a.formation_name,
-            round(a.capacity.composite, 2),
-            round(a.capacity.porosity_score, 2),
-            round(a.capacity.net_thickness_score, 2),
-            round(a.capacity.areal_extent_score, 2),
-            round(a.injectivity.composite, 2),
-            round(a.injectivity.permeability_score, 2),
-            round(a.injectivity.pressure_margin_score, 2),
-            round(a.injectivity.temperature_score, 2),
-            round(a.containment.composite, 2),
-            round(a.containment.caprock_thickness_score, 2),
-            round(a.containment.caprock_quality_score, 2),
-            round(a.containment.fault_proximity_score, 2),
-            round(a.containment.legacy_well_score, 2),
-            "Yes" if a.containment.hard_stop_triggered else "No",
-            round(a.data_confidence.confidence_fraction, 4),
-            round(a.data_confidence.confidence_factor, 4),
-            "; ".join(a.data_confidence.missing_parameters),
-        ])
+        ws.append(
+            [
+                a.formation_id,
+                a.formation_name,
+                round(a.capacity.composite, 2),
+                round(a.capacity.porosity_score, 2),
+                round(a.capacity.net_thickness_score, 2),
+                round(a.capacity.areal_extent_score, 2),
+                round(a.injectivity.composite, 2),
+                round(a.injectivity.permeability_score, 2),
+                round(a.injectivity.pressure_margin_score, 2),
+                round(a.injectivity.temperature_score, 2),
+                round(a.containment.composite, 2),
+                round(a.containment.caprock_thickness_score, 2),
+                round(a.containment.caprock_quality_score, 2),
+                round(a.containment.fault_proximity_score, 2),
+                round(a.containment.legacy_well_score, 2),
+                "Yes" if a.containment.hard_stop_triggered else "No",
+                round(a.data_confidence.confidence_fraction, 4),
+                round(a.data_confidence.confidence_factor, 4),
+                "; ".join(a.data_confidence.missing_parameters),
+            ]
+        )
     _auto_width(ws)
 
 
@@ -163,7 +167,7 @@ def _write_trace_sheet(
     _auto_width(ws)
 
 
-def _write_header_row(ws: openpyxl.worksheet.worksheet.Worksheet, headers: list[str]) -> None:
+def _write_header_row(ws: Worksheet, headers: list[str]) -> None:
     ws.append(headers)
     for cell in ws[1]:
         cell.font = _HEADER_FONT
@@ -171,7 +175,10 @@ def _write_header_row(ws: openpyxl.worksheet.worksheet.Worksheet, headers: list[
         cell.alignment = Alignment(horizontal="center", wrap_text=True)
 
 
-def _auto_width(ws: openpyxl.worksheet.worksheet.Worksheet) -> None:
+def _auto_width(ws: Worksheet) -> None:
     for col in ws.columns:
+        column_index = col[0].column
+        if column_index is None:
+            continue
         max_len = max((len(str(cell.value or "")) for cell in col), default=8)
-        ws.column_dimensions[get_column_letter(col[0].column)].width = min(max_len + 4, 60)
+        ws.column_dimensions[get_column_letter(column_index)].width = min(max_len + 4, 60)

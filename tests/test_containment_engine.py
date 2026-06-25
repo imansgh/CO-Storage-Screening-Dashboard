@@ -29,7 +29,8 @@ class TestContainmentEngine:
 
     def test_hard_stop_poor_caprock_thin(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             caprock_quality=CaprockQuality.POOR,
             caprock_thickness_m=5.0,
         )
@@ -39,7 +40,8 @@ class TestContainmentEngine:
 
     def test_no_hard_stop_poor_caprock_thick(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             caprock_quality=CaprockQuality.POOR,
             caprock_thickness_m=50.0,
         )
@@ -48,7 +50,8 @@ class TestContainmentEngine:
 
     def test_hard_stop_fault_too_close(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             distance_to_faults_km=0.1,
         )
         result = score_containment(f)
@@ -57,7 +60,8 @@ class TestContainmentEngine:
 
     def test_fault_far_no_hard_stop(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             distance_to_faults_km=5.0,
         )
         result = score_containment(f)
@@ -87,7 +91,8 @@ class TestContainmentEngine:
 
     def test_excellent_caprock_max_quality_score(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             caprock_quality=CaprockQuality.EXCELLENT,
         )
         result = score_containment(f)
@@ -106,7 +111,8 @@ class TestContainmentEngine:
 
     def test_hard_stop_reason_populated(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             distance_to_faults_km=0.1,
         )
         result = score_containment(f)

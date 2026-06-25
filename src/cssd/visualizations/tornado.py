@@ -1,4 +1,12 @@
-"""Tornado chart showing sensitivity of composite score to sub-score variation."""
+"""Tornado chart showing sensitivity of the adjusted score to each input.
+
+This module is a thin presentation layer over
+:func:`cssd.uncertainty.engine.sensitivity_oat`. It deliberately delegates the
+sensitivity *definition* to that tested function so the dashboard and the
+uncertainty API can never disagree about what "sensitivity" means (this unifies
+the previously ad-hoc, undocumented perturbation that lived here; see
+``docs/scientific_review.md`` weakness W5).
+"""
 
 from __future__ import annotations
 
@@ -7,75 +15,75 @@ import plotly.graph_objects as go
 from cssd.config.loader import load_config
 from cssd.models.assessment import StorageAssessment
 from cssd.models.formation import FormationData
-from cssd.services.pipeline import run_assessment
+from cssd.uncertainty.engine import sensitivity_oat
 
 __all__ = ["tornado_chart"]
 
-_SWING = 20.0  # ± points applied to each sub-score for sensitivity analysis
+# Default relative one-at-a-time perturbation (±20 % of the reported value),
+# matching the default of cssd.uncertainty.engine.sensitivity_oat.
+_PERTURBATION = 0.20
+
+# Human-readable axis labels for the perturbable input fields.
+_FIELD_LABELS: dict[str, str] = {
+    "porosity": "Porosity",
+    "net_thickness_m": "Net Thickness",
+    "permeability_md": "Permeability",
+    "pressure_mpa": "Reservoir Pressure",
+    "temperature_c": "Temperature",
+    "depth_m": "Depth",
+    "caprock_thickness_m": "Caprock Thickness",
+    "distance_to_faults_km": "Fault Proximity",
+    "salinity_g_per_l": "Salinity",
+    "legacy_well_density_per_km2": "Legacy Well Density",
+}
 
 
 def tornado_chart(
     formation: FormationData,
     baseline: StorageAssessment | None = None,
     *,
-    swing: float = _SWING,
+    perturbation: float = _PERTURBATION,
     height: int = 500,
 ) -> go.Figure:
-    """Create a tornado chart showing adjusted-score sensitivity to sub-scores.
+    """Create a tornado chart of adjusted-score sensitivity to each input.
 
-    Each sub-score is individually perturbed by ±``swing`` points (clamped
-    to [0, 100]) while all others are held at their baseline values. The
-    resulting change in the adjusted composite score defines the bar width.
+    Each present continuous input is moved to ``(1 - perturbation)`` and
+    ``(1 + perturbation)`` times its reported value (clipped to physical
+    bounds) while the others are held fixed, via
+    :func:`cssd.uncertainty.engine.sensitivity_oat`. The signed change in the
+    adjusted composite score from the baseline defines each bar, and bars are
+    ordered with the largest total swing at the top.
 
-    This is a first-order local sensitivity analysis, not a Monte Carlo sweep.
+    This is a *local, one-at-a-time* sensitivity: it ignores parameter
+    correlations and interaction effects. Use
+    :func:`cssd.uncertainty.engine.monte_carlo_assessment` for joint
+    uncertainty propagation.
 
     Args:
         formation: Formation input data.
-        baseline: Pre-computed baseline assessment (computed if not supplied).
-        swing: Perturbation magnitude in score points (default ±20).
+        baseline: Pre-computed baseline assessment. Accepted for backward
+            compatibility and used only for the centre-line score; the
+            sensitivity itself is recomputed deterministically.
+        perturbation: Relative perturbation applied each way (0 < p <= 1).
         height: Figure height in pixels.
 
     Returns:
         Plotly Figure object.
+
     """
     cfg = load_config()
-    base = baseline or run_assessment(formation, cfg)
-    base_score = base.adjusted_score
+    results = sensitivity_oat(formation, perturbation=perturbation, config=cfg)
+    base_score = baseline.adjusted_score if baseline is not None else None
 
-    perturbations = {
-        "Porosity": ("porosity", "capacity"),
-        "Net Thickness": ("net_thickness_m", "capacity"),
-        "Permeability": ("permeability_md", "injectivity"),
-        "Pressure Margin": ("pressure_mpa", "injectivity"),
-        "Caprock Thickness": ("caprock_thickness_m", "containment"),
-        "Fault Proximity": ("distance_to_faults_km", "containment"),
-    }
+    # sensitivity_oat returns descending swing; reverse so the largest swing
+    # renders at the top of a horizontal bar chart.
+    results = list(reversed(results))
 
-    labels: list[str] = []
-    low_deltas: list[float] = []
-    high_deltas: list[float] = []
-
-    for label, (field, _component) in perturbations.items():
-        base_val = getattr(formation, field)
-        if base_val is None:
-            continue
-
-        # Perturb the raw formation value proportionally
-        delta_low, delta_high = _perturb_field(
-            formation, field, base_val, swing, base_score, cfg
-        )
-        labels.append(label)
-        low_deltas.append(delta_low)
-        high_deltas.append(delta_high)
-
-    # Sort by total swing (largest at top)
-    order = sorted(
-        range(len(labels)),
-        key=lambda i: abs(high_deltas[i] - low_deltas[i]),
-    )
-    labels = [labels[i] for i in order]
-    low_deltas = [low_deltas[i] for i in order]
-    high_deltas = [high_deltas[i] for i in order]
+    labels = [_FIELD_LABELS.get(r.parameter, r.parameter) for r in results]
+    low_deltas = [round(r.low_score - r.baseline_score, 2) for r in results]
+    high_deltas = [round(r.high_score - r.baseline_score, 2) for r in results]
+    if base_score is None and results:
+        base_score = results[0].baseline_score
 
     fig = go.Figure()
     fig.add_trace(
@@ -84,7 +92,7 @@ def tornado_chart(
             y=labels,
             orientation="h",
             marker_color="rgba(231, 76, 60, 0.75)",
-            name="Low perturbation",
+            name=f"−{perturbation:.0%}",
             hovertemplate="%{y}: %{x:+.1f} pts<extra></extra>",
         )
     )
@@ -94,7 +102,7 @@ def tornado_chart(
             y=labels,
             orientation="h",
             marker_color="rgba(39, 174, 96, 0.75)",
-            name="High perturbation",
+            name=f"+{perturbation:.0%}",
             hovertemplate="%{y}: %{x:+.1f} pts<extra></extra>",
         )
     )
@@ -104,7 +112,8 @@ def tornado_chart(
         title={
             "text": (
                 f"Sensitivity Analysis — {formation.name}<br>"
-                f"<span style='font-size:0.85em;color:gray'>±{swing:.0f}-point sub-score perturbation</span>"
+                f"<span style='font-size:0.85em;color:gray'>"
+                f"±{perturbation:.0%} one-at-a-time input perturbation</span>"
             ),
             "x": 0.5,
             "xanchor": "center",
@@ -119,35 +128,3 @@ def tornado_chart(
         font={"family": "Arial, sans-serif"},
     )
     return fig
-
-
-def _perturb_field(
-    formation: FormationData,
-    field: str,
-    base_val: float,
-    swing: float,
-    base_score: float,
-    cfg: object,
-) -> tuple[float, float]:
-    """Return (delta_low, delta_high) for a ±swing perturbation of ``field``."""
-    from cssd.config.loader import ConfigLoader
-
-    assert isinstance(cfg, ConfigLoader)
-
-    # Scale swing relative to the scoring range of the field
-    low_val = max(0.0, base_val * 0.70)  # 30% reduction as proxy for low swing
-    high_val = base_val * 1.30  # 30% increase as proxy for high swing
-
-    low_assessment = run_assessment(
-        formation.model_copy(update={field: low_val}),  # type: ignore[call-arg]
-        cfg,
-    )
-    high_assessment = run_assessment(
-        formation.model_copy(update={field: high_val}),  # type: ignore[call-arg]
-        cfg,
-    )
-
-    return (
-        round(low_assessment.adjusted_score - base_score, 2),
-        round(high_assessment.adjusted_score - base_score, 2),
-    )

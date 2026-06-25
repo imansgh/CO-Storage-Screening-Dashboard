@@ -42,6 +42,7 @@ class StorageAssessment(BaseModel):
         containment: Containment security component score.
         data_confidence: Data completeness assessment.
         calculation_trace: Full ordered trace from all engines.
+
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")

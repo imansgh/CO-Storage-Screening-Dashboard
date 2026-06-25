@@ -18,6 +18,7 @@ class CapacityScore(BaseModel):
         areal_extent_score: Sub-score for reservoir type + structural setting proxy (0–100).
         composite: Weighted composite capacity score (0–100).
         trace: Step-by-step calculation explanation.
+
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -38,6 +39,7 @@ class InjectivityScore(BaseModel):
         temperature_score: Sub-score for reservoir temperature suitability (0–100).
         composite: Weighted composite injectivity score (0–100).
         trace: Step-by-step calculation explanation.
+
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -61,6 +63,7 @@ class ContainmentScore(BaseModel):
         hard_stop_triggered: True if a hard-stop criterion was met.
         hard_stop_reason: Description of the triggered hard stop, if any.
         trace: Step-by-step calculation explanation.
+
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -86,6 +89,7 @@ class DataConfidenceScore(BaseModel):
         confidence_level: Human-readable confidence band label.
         missing_parameters: List of parameter names with no data.
         trace: Step-by-step calculation explanation.
+
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")

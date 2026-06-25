@@ -7,7 +7,6 @@ import pytest
 from cssd.capacity_engine import score_capacity
 from cssd.containment_engine import score_containment
 from cssd.injectivity_engine import score_injectivity
-from cssd.models.enums import ConfidenceLevel
 from cssd.models.formation import FormationData
 from cssd.risk_engine.engine import score_data_confidence, score_risk
 
@@ -85,8 +84,12 @@ class TestRiskEngine:
 
     def test_porosity_hard_stop(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
-            depth_m=1500.0, pressure_mpa=15.0, porosity=0.01, temperature_c=55.0,
+            formation_id="X",
+            name="Y",
+            depth_m=1500.0,
+            pressure_mpa=15.0,
+            porosity=0.01,
+            temperature_c=55.0,
         )
         cap = score_capacity(f)
         inj = score_injectivity(f)
@@ -96,8 +99,12 @@ class TestRiskEngine:
 
     def test_permeability_hard_stop(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
-            depth_m=1500.0, pressure_mpa=15.0, permeability_md=0.3, temperature_c=55.0,
+            formation_id="X",
+            name="Y",
+            depth_m=1500.0,
+            pressure_mpa=15.0,
+            permeability_md=0.3,
+            temperature_c=55.0,
         )
         cap = score_capacity(f)
         inj = score_injectivity(f)

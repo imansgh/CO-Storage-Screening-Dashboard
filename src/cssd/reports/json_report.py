@@ -22,6 +22,7 @@ def build_json(assessment: StorageAssessment, *, indent: int = 2) -> bytes:
 
     Returns:
         UTF-8 encoded JSON bytes.
+
     """
     data = assessment.model_dump(mode="json")
     return json.dumps(data, indent=indent, ensure_ascii=False, default=str).encode("utf-8")

@@ -1,0 +1,49 @@
+# Engine constants for the CO₂ storage screening framework.
+#
+# Historically these values lived as module-level literals inside the Python
+# scoring engines, which violated the project's "no hard-coded numbers in
+# source code" design principle (see docs/scientific_review.md, weakness W2).
+# They are gathered here so that every number the tool emits is traceable to a
+# YAML file and can be re-tuned without editing code.
+#
+# Moving these values to YAML does NOT change any score: the defaults below are
+# numerically identical to the previous in-code literals, and a regression test
+# (tests/test_constants.py) pins them so an accidental edit is caught.
+#
+# Assumption tags follow docs/scientific_review.md §2:
+#   [P] physically justified  [L] literature-derived
+#   [E] engineering judgement  [A] arbitrary (defensible default)
+
+engine:
+  # Sub-score assigned to a *scored* parameter that is missing from the input.
+  # Deliberately below the midpoint (50) so that absent data is mildly
+  # penalised rather than rewarded. [E]
+  neutral_score: 25.0
+  # Informational depth score used in the risk-engine trace when depth is
+  # absent. It is logged for transparency only and is NOT weighted into any
+  # composite, so its exact value cannot change a result. [E]
+  depth_informational_score: 50.0
+
+injectivity:
+  # Fracture-pressure gradient used to derive the injection pressure margin
+  # P_fracture = depth * gradient. 0.0181 MPa/m ≈ 0.80 psi/ft ≈ 15 ppg EMW.
+  # This is a plausible mid-basin estimate, NOT a guaranteed lower bound; a
+  # higher assumed gradient yields a more favourable margin, so it must be
+  # calibrated against LOT/XLOT/minifrac data before quantitative use. [E]
+  # See docs/scientific_review.md §2.2 and docs/assumptions.md.
+  fracture_gradient_mpa_per_m: 0.0181
+
+hard_stops:
+  # Disqualifying thresholds. A formation breaching any of these is forced to a
+  # raw score of 0 regardless of its other merits. Tags per docs/scientific_review.md §2.5.
+  # Minimum depth for CO₂ to reach supercritical conditions. [L] (IPCC SRCCS Ch.5)
+  depth_min_m: 800.0
+  # Porosity below which usable pore volume is negligible. [E]
+  porosity_min_fraction: 0.03
+  # Permeability below which the formation is effectively impermeable. [E]/[L]
+  permeability_min_md: 0.5
+  # Mapped-fault stand-off below which structural integrity is unconfirmed.
+  # A screening-convenient 200 m buffer; conservative but not a cited limit. [A]
+  fault_distance_min_km: 0.2
+  # Caprock thickness below which a 'poor'-rated seal is disqualifying. [E]
+  caprock_poor_quality_thickness_max_m: 10.0

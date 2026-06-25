@@ -63,6 +63,7 @@ def categorise(adjusted_score: float, config: ConfigLoader | None = None) -> Sui
 
     Returns:
         The matching :class:`SuitabilityCategory`.
+
     """
     cfg = config or load_config()
     cats = cfg.thresholds["suitability_categories"]
@@ -109,6 +110,7 @@ def recommend(
     Returns:
         Tuple of (decision, explanation, required_actions, caution_notes,
         dominant_limiting_factors).
+
     """
     cfg = config or load_config()
     policy = cfg.policy
@@ -163,7 +165,8 @@ def recommend(
         # Minimum confidence (if not "any")
         min_conf_str: str = trigger.get("min_confidence", "any")
         if min_conf_str != "any":
-            min_conf_rank = _CONFIDENCE_ORDER.get(_title_case_conf(min_conf_str), 0)
+            min_conf_enum = _CONFIDENCE_LABEL_TO_ENUM.get(_title_case_conf(min_conf_str))
+            min_conf_rank = _CONFIDENCE_ORDER[min_conf_enum] if min_conf_enum is not None else 0
             if conf_rank < min_conf_rank:
                 continue
 

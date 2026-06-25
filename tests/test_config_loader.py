@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
+
 import pytest
 
 from cssd.config.loader import (
+    CONFIG_DIR,
     ConfigLoader,
+    ConfigValidationError,
     inverted_piecewise_score,
     load_config,
     piecewise_score,
@@ -65,6 +70,51 @@ class TestConfigLoader:
         assert cfg._weights is None
 
 
+class TestConfigValidation:
+    """Self-consistency checks (docs/scientific_review.md W3 and W4)."""
+
+    def test_packaged_config_is_valid(self) -> None:
+        # The shipped configuration must always pass validation.
+        load_config().validate()
+
+    def _temp_config(self, tmp_path: Path) -> Path:
+        dst = tmp_path / "cfg"
+        shutil.copytree(CONFIG_DIR, dst)
+        return dst
+
+    def test_weight_group_not_summing_to_one_is_rejected(self, tmp_path: Path) -> None:
+        dst = self._temp_config(tmp_path)
+        weights = dst / "weights.yaml"
+        text = weights.read_text(encoding="utf-8")
+        # Break the component-weight sum (0.30 -> 0.50).
+        text = text.replace("storage_capacity: 0.30", "storage_capacity: 0.50")
+        weights.write_text(text, encoding="utf-8")
+        with pytest.raises(ConfigValidationError, match="component_weights"):
+            ConfigLoader(dst).validate()
+
+    def test_data_confidence_param_count_drift_is_rejected(self, tmp_path: Path) -> None:
+        dst = self._temp_config(tmp_path)
+        weights = dst / "weights.yaml"
+        text = weights.read_text(encoding="utf-8")
+        # Remove one data-confidence parameter (count 13 -> 12) and rebalance so
+        # the sum check is not what trips first.
+        text = text.replace("  legacy_well_density: 0.07\n", "")
+        text = text.replace("  salinity: 0.06", "  salinity: 0.13")
+        weights.write_text(text, encoding="utf-8")
+        with pytest.raises(ConfigValidationError, match="data_confidence_sub_weights"):
+            ConfigLoader(dst).validate()
+
+    def test_excellent_min_must_equal_good_max(self, tmp_path: Path) -> None:
+        dst = self._temp_config(tmp_path)
+        thresholds = dst / "thresholds.yaml"
+        text = thresholds.read_text(encoding="utf-8")
+        # Make porosity excellent_min disagree with good_max (both 0.22).
+        text = text.replace("    excellent_min: 0.22", "    excellent_min: 0.30", 1)
+        thresholds.write_text(text, encoding="utf-8")
+        with pytest.raises(ConfigValidationError, match="excellent_min"):
+            ConfigLoader(dst).validate()
+
+
 class TestPiecewiseScore:
     def test_below_unsuitable_returns_zero(self) -> None:
         cfg = load_config()
@@ -84,7 +134,9 @@ class TestPiecewiseScore:
 
     def test_monotonic_over_porosity_range(self) -> None:
         cfg = load_config()
-        scores = [piecewise_score(p, cfg.thresholds["porosity"]) for p in [0.02, 0.07, 0.12, 0.19, 0.28]]
+        scores = [
+            piecewise_score(p, cfg.thresholds["porosity"]) for p in [0.02, 0.07, 0.12, 0.19, 0.28]
+        ]
         assert scores == sorted(scores)
 
 

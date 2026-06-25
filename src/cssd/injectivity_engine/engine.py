@@ -20,13 +20,6 @@ from cssd.models.scores import InjectivityScore
 
 __all__ = ["score_injectivity"]
 
-_NEUTRAL_SCORE = 25.0
-
-# Conservative fracture pressure gradient: 0.0181 MPa/m (15 ppg EMW equivalent).
-# Actual gradient is basin-specific; this is a lower-bound conservative estimate
-# for screening purposes (NETL BP-Storage Section 3).
-_FRACTURE_GRADIENT_MPA_PER_M = 0.0181
-
 
 def score_injectivity(
     formation: FormationData,
@@ -40,10 +33,13 @@ def score_injectivity(
 
     Returns:
         :class:`InjectivityScore` with sub-scores, composite, and trace.
+
     """
     cfg = config or load_config()
     t = cfg.thresholds
     w = cfg.weights
+    neutral = float(cfg.constants["engine"]["neutral_score"])
+    fracture_gradient = float(cfg.constants["injectivity"]["fracture_gradient_mpa_per_m"])
 
     sub_w = w["injectivity_sub_weights"]
     w_perm: float = float(sub_w["permeability"])
@@ -60,14 +56,13 @@ def score_injectivity(
             f"(weight {w_perm:.2f})"
         )
     else:
-        perm_score = _NEUTRAL_SCORE
+        perm_score = neutral
         trace.append(
-            f"Permeability: not available → neutral sub-score {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_perm:.2f})"
+            f"Permeability: not available → neutral sub-score {neutral:.1f} (weight {w_perm:.2f})"
         )
 
     # ── Pressure margin sub-score ─────────────────────────────────────────────
-    press_score, press_trace = _score_pressure_margin(formation, t)
+    press_score, press_trace = _score_pressure_margin(formation, t, fracture_gradient, neutral)
     trace.extend(press_trace)
     trace.append(f"Pressure margin sub-score: {press_score:.1f} (weight {w_press:.2f})")
 
@@ -79,10 +74,9 @@ def score_injectivity(
             f"(weight {w_temp:.2f})"
         )
     else:
-        temp_score = _NEUTRAL_SCORE
+        temp_score = neutral
         trace.append(
-            f"Temperature: not available → neutral sub-score {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_temp:.2f})"
+            f"Temperature: not available → neutral sub-score {neutral:.1f} (weight {w_temp:.2f})"
         )
 
     # ── Weighted composite ────────────────────────────────────────────────────
@@ -108,30 +102,34 @@ def score_injectivity(
 def _score_pressure_margin(
     formation: FormationData,
     t: dict[str, object],
+    fracture_gradient: float,
+    neutral: float,
 ) -> tuple[float, list[str]]:
     """Derive and score the injection pressure margin.
 
-    Pressure margin = (P_fracture - P_reservoir) / P_fracture.
+    Pressure margin = (P_fracture - P_reservoir) / P_fracture, where
+    P_fracture = depth * ``fracture_gradient`` (MPa/m, from constants.yaml).
     Returns (score, trace_lines).
     """
     trace: list[str] = []
-    t_dict = t  # type: ignore[assignment]
+    t_dict = t
 
     if formation.depth_m is None or formation.pressure_mpa is None:
         trace.append("Pressure margin: depth or pressure not available → neutral score.")
-        return _NEUTRAL_SCORE, trace
+        return neutral, trace
 
-    p_fracture = formation.depth_m * _FRACTURE_GRADIENT_MPA_PER_M
+    p_fracture = formation.depth_m * fracture_gradient
     margin = (p_fracture - formation.pressure_mpa) / p_fracture if p_fracture > 0 else 0.0
     margin = max(0.0, min(1.0, margin))
 
     trace.append(
         f"Pressure margin: P_fracture = {formation.depth_m:.0f} m × "
-        f"{_FRACTURE_GRADIENT_MPA_PER_M} MPa/m = {p_fracture:.2f} MPa"
+        f"{fracture_gradient} MPa/m = {p_fracture:.2f} MPa"
     )
     trace.append(
         f"  P_reservoir = {formation.pressure_mpa:.2f} MPa → "
-        f"margin = ({p_fracture:.2f} - {formation.pressure_mpa:.2f}) / {p_fracture:.2f} = {margin:.3f}"
+        f"margin = ({p_fracture:.2f} - {formation.pressure_mpa:.2f}) "
+        f"/ {p_fracture:.2f} = {margin:.3f}"
     )
 
     score = piecewise_score(margin, t_dict["pressure_margin"])  # type: ignore[arg-type]
@@ -140,8 +138,8 @@ def _score_pressure_margin(
 
 def _score_temperature(temp_c: float, t: dict[str, object]) -> float:
     """Score reservoir temperature with high-temperature penalty."""
-    t_dict = t  # type: ignore[assignment]
-    temp_cfg = t_dict["temperature_suitability"]  # type: ignore[index]
+    t_dict = t
+    temp_cfg = t_dict["temperature_suitability"]
     bp = temp_cfg["breakpoints"]  # type: ignore[index]
     sc = temp_cfg["scores"]  # type: ignore[index]
 

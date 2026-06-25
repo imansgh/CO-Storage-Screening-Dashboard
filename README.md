@@ -2,7 +2,7 @@
 
 > **Transparent, engineering-oriented decision-support platform for preliminary screening of geological CO₂ storage opportunities.**
 
-[![CI](https://github.com/imansgh/co2-storage-screening-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/imansgh/co2-storage-screening-dashboard/actions)
+[![CI](https://github.com/isagf/co2-storage-screening-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/isagf/co2-storage-screening-dashboard/actions)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
@@ -169,24 +169,6 @@ print(f"Decision: {result.recommendation.value}")
 print(f"Limiting factors: {result.dominant_limiting_factors}")
 ```
 
-### Uncertainty & Sensitivity
-
-Propagate input uncertainty through the (unchanged) pipeline and rank the
-inputs that move the score most. Both calls are deterministic for a fixed seed.
-
-```python
-from cssd.uncertainty import monte_carlo_assessment, sensitivity_oat
-
-mc = monte_carlo_assessment(formation, n_samples=2000, seed=42)
-print(f"P10–P90 adjusted score: {mc.p10:.1f}–{mc.p90:.1f}")
-print(f"Category probabilities: {mc.category_probabilities}")
-
-for s in sensitivity_oat(formation)[:3]:
-    print(f"{s.parameter}: swing {s.swing:.1f} pts")
-```
-
-See [docs/uncertainty.md](docs/uncertainty.md) for the sampling model and caveats.
-
 ### Streamlit Dashboard
 
 ```bash
@@ -230,13 +212,20 @@ curl http://localhost:8000/config
 
 ## Configuration
 
-All thresholds, weights, and recommendation policies are in the YAML configuration files. **No engineering values are hard-coded in Python source files.**
+All thresholds, weights, recommendation policies, engine constants, and input-uncertainty defaults are in the YAML configuration files. **No engineering values are hard-coded in the scoring engines** — every number the tool emits is traceable to a YAML file.
 
 | File | Purpose |
 |---|---|
 | `src/cssd/config/weights.yaml` | Component weights and sub-weights |
 | `src/cssd/config/thresholds.yaml` | Scoring breakpoints and category boundaries |
 | `src/cssd/config/recommendation_policy.yaml` | Decision rules, hard stops, confidence penalty |
+| `src/cssd/config/constants.yaml` | Engine constants: neutral score, fracture-pressure gradient, hard-stop thresholds |
+| `src/cssd/config/uncertainty.yaml` | Default per-parameter input uncertainty for Monte Carlo propagation |
+
+`ConfigLoader.validate()` checks the structural invariants of a configuration
+directory (weight groups summing to 1.0, the data-confidence parameter count,
+and `excellent_min == good_max`) and raises `ConfigValidationError` on a
+mismatch — call it after pointing the loader at a custom configuration.
 
 To use a custom configuration directory:
 
@@ -348,8 +337,6 @@ This tool is for **preliminary screening only**. It cannot perform reservoir sim
 | [docs/methodology.md](docs/methodology.md) | Scoring framework and engineering basis |
 | [docs/assumptions.md](docs/assumptions.md) | Every numeric assumption, documented |
 | [docs/limitations.md](docs/limitations.md) | What this tool cannot do |
-| [docs/uncertainty.md](docs/uncertainty.md) | Monte Carlo propagation & sensitivity analysis |
-| [docs/scientific_review.md](docs/scientific_review.md) | Independent scientific & engineering audit, assumption classification, roadmap |
 | [docs/references.md](docs/references.md) | Published sources |
 
 ---

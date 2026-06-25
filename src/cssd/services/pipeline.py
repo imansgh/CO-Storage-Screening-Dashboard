@@ -44,6 +44,7 @@ def run_assessment(
 
     Returns:
         A complete, immutable :class:`StorageAssessment`.
+
     """
     cfg = config or load_config()
     timestamp = assessed_at or datetime.now(UTC)
@@ -78,15 +79,15 @@ def run_assessment(
 
     # Stage 6: Assemble full calculation trace
     full_trace = (
-        [f"=== Capacity Engine ==="]
+        ["=== Capacity Engine ==="]
         + capacity.trace
-        + [f"=== Injectivity Engine ==="]
+        + ["=== Injectivity Engine ==="]
         + injectivity.trace
-        + [f"=== Containment Engine ==="]
+        + ["=== Containment Engine ==="]
         + containment.trace
-        + [f"=== Risk Engine ==="]
+        + ["=== Risk Engine ==="]
         + risk_trace
-        + [f"=== Data Confidence ==="]
+        + ["=== Data Confidence ==="]
         + data_confidence.trace
     )
 
@@ -98,7 +99,7 @@ def run_assessment(
         adjusted_score=adjusted_score,
         category=category,
         recommendation=decision,
-        confidence_level=data_confidence.confidence_level,  # type: ignore[arg-type]
+        confidence_level=data_confidence.confidence_level,
         explanation=explanation,
         required_actions=required_actions,
         caution_notes=caution_notes,

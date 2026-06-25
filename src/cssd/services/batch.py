@@ -27,6 +27,7 @@ def run_batch_assessment(
 
     Returns:
         List of :class:`StorageAssessment` sorted by adjusted_score descending.
+
     """
     cfg = config or load_config()
     results = [run_assessment(f, cfg) for f in formations]

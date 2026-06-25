@@ -26,6 +26,7 @@ def gauge_chart(assessment: StorageAssessment, *, height: int = 400) -> go.Figur
 
     Returns:
         Plotly Figure object.
+
     """
     colour = _CATEGORY_COLOURS.get(assessment.category.value, "#95a5a6")
 

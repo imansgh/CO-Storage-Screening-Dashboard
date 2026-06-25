@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `src/cssd/config/constants.yaml`: single home for the engine constants that
+  were previously hard-coded in Python (missing-parameter neutral score,
+  injectivity fracture-pressure gradient, informational depth score, and the
+  five hard-stop thresholds). Every scoring engine now reads them via the
+  config loader. Resolves scientific-review weakness **W2**.
+- `ConfigLoader.constants` property and `ConfigLoader.validate()` structural
+  self-consistency check (weight groups sum to 1.0, data-confidence parameter
+  count, `excellent_min == good_max`). New `ConfigValidationError`. Resolves
+  weaknesses **W3** and **W4**.
+- Tests: `tests/test_constants.py` (value-pinning + wiring), config-validation
+  tests in `tests/test_config_loader.py`, and `tests/test_visualizations.py`
+  (tornado ↔ `sensitivity_oat` contract). +19 tests (176 → 195).
+
+### Changed
+- `tornado_chart` now delegates to `cssd.uncertainty.engine.sensitivity_oat`
+  for a single, tested definition of sensitivity, and reports an honest
+  ±percentage one-at-a-time perturbation. The cosmetic-only `swing` keyword
+  (never used in the computation) is replaced by a `perturbation` fraction.
+  Resolves weakness **W5**.
+
+### Notes
+- Externalising the constants is numerically transparent: scores **and**
+  calculation-trace strings are byte-identical to v0.1.0 (verified). The
+  hydrostatic-consistency window stays a shared code constant by design (it is
+  an input-validation contract, not a scoring parameter).
+
 ## [0.1.0] – 2026-06-23
 
 ### Added

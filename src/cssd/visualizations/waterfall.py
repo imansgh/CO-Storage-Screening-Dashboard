@@ -19,6 +19,7 @@ def waterfall_chart(assessment: StorageAssessment, *, height: int = 450) -> go.F
 
     Returns:
         Plotly Figure object.
+
     """
     cfg = load_config()
     cw = cfg.weights["component_weights"]
@@ -54,7 +55,10 @@ def waterfall_chart(assessment: StorageAssessment, *, height: int = 450) -> go.F
             measure=measures,
             x=labels,
             y=values,
-            text=[f"{v:+.1f}" if m != "total" else f"{assessment.adjusted_score:.1f}" for v, m in zip(values, measures)],
+            text=[
+                f"{v:+.1f}" if m != "total" else f"{assessment.adjusted_score:.1f}"
+                for v, m in zip(values, measures, strict=True)
+            ],
             textposition="outside",
             connector={"line": {"color": "rgb(63, 63, 63)"}},
             decreasing={"marker": {"color": "rgb(231, 76, 60)"}},

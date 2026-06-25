@@ -30,6 +30,7 @@ def ranking_bar_chart(
 
     Returns:
         Plotly Figure object.
+
     """
     sorted_results = sorted(assessments, key=lambda a: a.adjusted_score)
     names = [a.formation_name for a in sorted_results]
@@ -39,7 +40,7 @@ def ranking_bar_chart(
 
     custom_text = [
         f"<b>{n}</b><br>Score: {s:.1f}<br>Category: {c}<br>Decision: {a.recommendation.value}"
-        for n, s, c, a in zip(names, scores, categories, sorted_results)
+        for n, s, c, a in zip(names, scores, categories, sorted_results, strict=True)
     ]
 
     fig = go.Figure(
@@ -56,7 +57,11 @@ def ranking_bar_chart(
     )
     calc_height = height or max(300, 60 * len(assessments) + 120)
     fig.update_layout(
-        title={"text": "Portfolio Ranking — Adjusted Suitability Score", "x": 0.5, "xanchor": "center"},
+        title={
+            "text": "Portfolio Ranking — Adjusted Suitability Score",
+            "x": 0.5,
+            "xanchor": "center",
+        },
         xaxis={"title": "Adjusted Score (0–100)", "range": [0, 110]},
         yaxis={"title": "", "automargin": True},
         height=calc_height,

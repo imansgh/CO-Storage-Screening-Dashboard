@@ -64,10 +64,25 @@ st.sidebar.markdown(
 
 
 # ── Helper ────────────────────────────────────────────────────────────────────
-def _opt_float(val: float | None, label: str, min_v: float, max_v: float, step: float, fmt: str = "%.2f") -> float | None:
+def _opt_float(
+    val: float | None,
+    label: str,
+    min_v: float,
+    max_v: float,
+    step: float,
+    fmt: str = "%.2f",
+) -> float | None:
     enable = st.checkbox(f"Provide {label}", value=val is not None, key=f"chk_{label}")
     if enable:
-        return st.number_input(label, min_value=min_v, max_value=max_v, value=float(val or (min_v + max_v) / 2), step=step, format=fmt, key=f"inp_{label}")
+        return st.number_input(
+            label,
+            min_value=min_v,
+            max_value=max_v,
+            value=float(val or (min_v + max_v) / 2),
+            step=step,
+            format=fmt,
+            key=f"inp_{label}",
+        )
     return None
 
 
@@ -83,18 +98,34 @@ if mode == "Single Formation":
         with col1:
             st.subheader("Formation Identity")
             fid = st.text_input("Formation ID", value="FORM-001", max_chars=64)
-            fname = st.text_input("Formation Name", value="Deep Saline Aquifer Alpha", max_chars=128)
+            fname = st.text_input(
+                "Formation Name", value="Deep Saline Aquifer Alpha", max_chars=128
+            )
 
             st.subheader("Depth & Thermodynamics")
-            depth = st.number_input("Depth (m)", min_value=100.0, max_value=8000.0, value=1800.0, step=50.0)
-            pressure = st.number_input("Pressure (MPa)", min_value=0.5, max_value=150.0, value=18.5, step=0.5)
-            temperature = st.number_input("Temperature (°C)", min_value=10.0, max_value=250.0, value=65.0, step=1.0)
+            depth = st.number_input(
+                "Depth (m)", min_value=100.0, max_value=8000.0, value=1800.0, step=50.0
+            )
+            pressure = st.number_input(
+                "Pressure (MPa)", min_value=0.5, max_value=150.0, value=18.5, step=0.5
+            )
+            temperature = st.number_input(
+                "Temperature (°C)", min_value=10.0, max_value=250.0, value=65.0, step=1.0
+            )
 
             st.subheader("Reservoir Quality")
-            porosity = st.slider("Porosity (fraction)", min_value=0.01, max_value=0.50, value=0.18, step=0.01)
-            permeability = st.number_input("Permeability (mD)", min_value=0.1, max_value=5000.0, value=50.0, step=1.0)
-            net_thickness = st.number_input("Net Thickness (m)", min_value=1.0, max_value=1000.0, value=80.0, step=5.0)
-            salinity = st.number_input("Salinity (g/L)", min_value=0.0, max_value=350.0, value=150.0, step=5.0)
+            porosity = st.slider(
+                "Porosity (fraction)", min_value=0.01, max_value=0.50, value=0.18, step=0.01
+            )
+            permeability = st.number_input(
+                "Permeability (mD)", min_value=0.1, max_value=5000.0, value=50.0, step=1.0
+            )
+            net_thickness = st.number_input(
+                "Net Thickness (m)", min_value=1.0, max_value=1000.0, value=80.0, step=5.0
+            )
+            salinity = st.number_input(
+                "Salinity (g/L)", min_value=0.0, max_value=350.0, value=150.0, step=5.0
+            )
 
         with col2:
             st.subheader("Containment")
@@ -103,7 +134,9 @@ if mode == "Single Formation":
                 options=[q.value for q in CaprockQuality],
                 index=1,
             )
-            caprock_thickness = st.number_input("Caprock Thickness (m)", min_value=1.0, max_value=1000.0, value=60.0, step=5.0)
+            caprock_thickness = st.number_input(
+                "Caprock Thickness (m)", min_value=1.0, max_value=1000.0, value=60.0, step=5.0
+            )
 
             st.subheader("Geological Classification")
             reservoir_type = st.selectbox(
@@ -118,13 +151,24 @@ if mode == "Single Formation":
             )
 
             st.subheader("Risk Indicators")
-            fault_distance = st.number_input("Distance to Faults (km)", min_value=0.1, max_value=100.0, value=5.0, step=0.5)
-            well_density = st.number_input("Legacy Well Density (wells/km²)", min_value=0.0, max_value=10.0, value=0.05, step=0.01, format="%.3f")
+            fault_distance = st.number_input(
+                "Distance to Faults (km)", min_value=0.1, max_value=100.0, value=5.0, step=0.5
+            )
+            well_density = st.number_input(
+                "Legacy Well Density (wells/km²)",
+                min_value=0.0,
+                max_value=10.0,
+                value=0.05,
+                step=0.01,
+                format="%.3f",
+            )
 
             st.subheader("Data Notes")
             notes = st.text_area("Data Quality Notes", value="", max_chars=500)
 
-        submitted = st.form_submit_button("Run Assessment", type="primary", use_container_width=True)
+        submitted = st.form_submit_button(
+            "Run Assessment", type="primary", use_container_width=True
+        )
 
     if submitted:
         try:
@@ -158,8 +202,11 @@ if mode == "Single Formation":
 
         # ── Score summary banner ──────────────────────────────────────────────
         cat_colours = {
-            "Excellent": "green", "Good": "green", "Moderate": "orange",
-            "Marginal": "orange", "Unsuitable": "red",
+            "Excellent": "green",
+            "Good": "green",
+            "Moderate": "orange",
+            "Marginal": "orange",
+            "Unsuitable": "red",
         }
         colour = cat_colours.get(r.category.value, "gray")
         st.markdown(
@@ -172,9 +219,7 @@ if mode == "Single Formation":
             st.error(f"Hard stops triggered: {', '.join(r.hard_stops_triggered)}")
 
         # ── Charts ────────────────────────────────────────────────────────────
-        tab1, tab2, tab3, tab4, tab5 = st.tabs(
-            ["Gauge", "Radar", "Waterfall", "Spider", "Tornado"]
-        )
+        tab1, tab2, tab3, tab4, tab5 = st.tabs(["Gauge", "Radar", "Waterfall", "Spider", "Tornado"])
         with tab1:
             st.plotly_chart(gauge_chart(r), use_container_width=True)
         with tab2:
@@ -247,36 +292,58 @@ if mode == "Single Formation":
 # ─────────────────────────────────────────────────────────────────────────────
 else:
     st.title("Portfolio Comparison")
-    st.info(
-        "Upload a JSON array of formation definitions, or use the example portfolio below."
-    )
+    st.info("Upload a JSON array of formation definitions, or use the example portfolio below.")
 
     example = [
         {
-            "formation_id": "SALINE-001", "name": "Deep Saline Aquifer Alpha",
-            "depth_m": 1800, "pressure_mpa": 18.5, "temperature_c": 65,
-            "porosity": 0.18, "permeability_md": 50, "net_thickness_m": 80,
-            "salinity_g_per_l": 150, "caprock_quality": "good",
-            "caprock_thickness_m": 60, "reservoir_type": "saline_aquifer",
-            "structural_setting": "anticline", "distance_to_faults_km": 5.0,
+            "formation_id": "SALINE-001",
+            "name": "Deep Saline Aquifer Alpha",
+            "depth_m": 1800,
+            "pressure_mpa": 18.5,
+            "temperature_c": 65,
+            "porosity": 0.18,
+            "permeability_md": 50,
+            "net_thickness_m": 80,
+            "salinity_g_per_l": 150,
+            "caprock_quality": "good",
+            "caprock_thickness_m": 60,
+            "reservoir_type": "saline_aquifer",
+            "structural_setting": "anticline",
+            "distance_to_faults_km": 5.0,
             "legacy_well_density_per_km2": 0.05,
         },
         {
-            "formation_id": "DEPL-GAS-001", "name": "Depleted Gas Field Beta",
-            "depth_m": 2400, "pressure_mpa": 22.0, "temperature_c": 80,
-            "porosity": 0.15, "permeability_md": 120, "net_thickness_m": 50,
-            "salinity_g_per_l": 80, "caprock_quality": "excellent",
-            "caprock_thickness_m": 120, "reservoir_type": "depleted_gas_field",
-            "structural_setting": "structural_trap", "distance_to_faults_km": 2.5,
+            "formation_id": "DEPL-GAS-001",
+            "name": "Depleted Gas Field Beta",
+            "depth_m": 2400,
+            "pressure_mpa": 22.0,
+            "temperature_c": 80,
+            "porosity": 0.15,
+            "permeability_md": 120,
+            "net_thickness_m": 50,
+            "salinity_g_per_l": 80,
+            "caprock_quality": "excellent",
+            "caprock_thickness_m": 120,
+            "reservoir_type": "depleted_gas_field",
+            "structural_setting": "structural_trap",
+            "distance_to_faults_km": 2.5,
             "legacy_well_density_per_km2": 0.15,
         },
         {
-            "formation_id": "SHALLOW-001", "name": "Shallow Marginal Formation",
-            "depth_m": 600, "pressure_mpa": 6.5, "temperature_c": 28,
-            "porosity": 0.06, "permeability_md": 3.0, "net_thickness_m": 15,
-            "salinity_g_per_l": 30, "caprock_quality": "poor",
-            "caprock_thickness_m": 8, "reservoir_type": "saline_aquifer",
-            "structural_setting": "open_aquifer", "distance_to_faults_km": 0.3,
+            "formation_id": "SHALLOW-001",
+            "name": "Shallow Marginal Formation",
+            "depth_m": 600,
+            "pressure_mpa": 6.5,
+            "temperature_c": 28,
+            "porosity": 0.06,
+            "permeability_md": 3.0,
+            "net_thickness_m": 15,
+            "salinity_g_per_l": 30,
+            "caprock_quality": "poor",
+            "caprock_thickness_m": 8,
+            "reservoir_type": "saline_aquifer",
+            "structural_setting": "open_aquifer",
+            "distance_to_faults_km": 0.3,
             "legacy_well_density_per_km2": 0.8,
         },
     ]
@@ -310,14 +377,19 @@ else:
         # Summary table
         import pandas as pd
 
-        df = pd.DataFrame([{
-            "Rank": i + 1,
-            "Formation": r.formation_name,
-            "Score": round(r.adjusted_score, 1),
-            "Category": r.category.value,
-            "Recommendation": r.recommendation.value,
-            "Confidence": str(r.confidence_level),
-        } for i, r in enumerate(results)])
+        df = pd.DataFrame(
+            [
+                {
+                    "Rank": i + 1,
+                    "Formation": r.formation_name,
+                    "Score": round(r.adjusted_score, 1),
+                    "Category": r.category.value,
+                    "Recommendation": r.recommendation.value,
+                    "Confidence": str(r.confidence_level),
+                }
+                for i, r in enumerate(results)
+            ]
+        )
         st.dataframe(df, use_container_width=True, hide_index=True)
 
         # Charts

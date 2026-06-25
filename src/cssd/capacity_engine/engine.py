@@ -7,9 +7,10 @@ Evaluates how much CO₂ a formation can physically store based on:
 
 All breakpoints and scores are read from thresholds.yaml.
 All weights are read from weights.yaml.
+The neutral score for missing parameters is read from constants.yaml.
 
-Missing parameters are assigned a neutral default score (25.0) and the
-missing parameter name is recorded in the trace for transparency.
+Missing parameters are assigned the neutral default score and the missing
+parameter name is recorded in the trace for transparency.
 """
 
 from __future__ import annotations
@@ -21,8 +22,6 @@ from cssd.models.formation import FormationData
 from cssd.models.scores import CapacityScore
 
 __all__ = ["score_capacity"]
-
-_NEUTRAL_SCORE = 25.0  # Score assigned when a parameter is missing.
 
 
 def score_capacity(
@@ -37,10 +36,12 @@ def score_capacity(
 
     Returns:
         :class:`CapacityScore` with sub-scores, composite, and calculation trace.
+
     """
     cfg = config or load_config()
     t = cfg.thresholds
     w = cfg.weights
+    neutral = float(cfg.constants["engine"]["neutral_score"])
 
     sub_w = w["storage_capacity_sub_weights"]
     w_por: float = float(sub_w["porosity"])
@@ -53,14 +54,12 @@ def score_capacity(
     if formation.porosity is not None:
         por_score = piecewise_score(formation.porosity, t["porosity"])
         trace.append(
-            f"Porosity: {formation.porosity:.3f} → sub-score {por_score:.1f} "
-            f"(weight {w_por:.2f})"
+            f"Porosity: {formation.porosity:.3f} → sub-score {por_score:.1f} (weight {w_por:.2f})"
         )
     else:
-        por_score = _NEUTRAL_SCORE
+        por_score = neutral
         trace.append(
-            f"Porosity: not available → neutral sub-score {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_por:.2f})"
+            f"Porosity: not available → neutral sub-score {neutral:.1f} (weight {w_por:.2f})"
         )
 
     # ── Net thickness sub-score ───────────────────────────────────────────────
@@ -71,17 +70,14 @@ def score_capacity(
             f"(weight {w_net:.2f})"
         )
     else:
-        thick_score = _NEUTRAL_SCORE
+        thick_score = neutral
         trace.append(
-            f"Net thickness: not available → neutral sub-score {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_net:.2f})"
+            f"Net thickness: not available → neutral sub-score {neutral:.1f} (weight {w_net:.2f})"
         )
 
     # ── Areal extent proxy sub-score ──────────────────────────────────────────
     areal_score = _score_areal_extent(formation, t, trace)
-    trace.append(
-        f"Areal extent proxy: → sub-score {areal_score:.1f} (weight {w_areal:.2f})"
-    )
+    trace.append(f"Areal extent proxy: → sub-score {areal_score:.1f} (weight {w_areal:.2f})")
 
     # ── Weighted composite ────────────────────────────────────────────────────
     composite = round(
@@ -121,9 +117,7 @@ def _score_areal_extent(
         trace.append(f"  Reservoir type: not available → base {rt_score:.1f}")
 
     if formation.structural_setting is not None:
-        mult = float(
-            struct_mult.get(formation.structural_setting.value, struct_mult["unknown"])
-        )
+        mult = float(struct_mult.get(formation.structural_setting.value, struct_mult["unknown"]))
         trace.append(
             f"  Structural setting: {formation.structural_setting.value} → multiplier {mult:.2f}"
         )

@@ -13,7 +13,6 @@ The data-confidence score is also computed in this module.
 from __future__ import annotations
 
 from cssd.config.loader import ConfigLoader, load_config, piecewise_score
-from cssd.models.enums import ConfidenceLevel
 from cssd.models.formation import FormationData
 from cssd.models.scores import (
     CapacityScore,
@@ -39,6 +38,7 @@ def score_data_confidence(
 
     Returns:
         :class:`DataConfidenceScore` describing data completeness and penalty factor.
+
     """
     cfg = config or load_config()
     policy = cfg.policy["data_confidence"]
@@ -64,22 +64,18 @@ def score_data_confidence(
 
     if confidence_fraction >= high_threshold:
         factor = high_factor
-        level = ConfidenceLevel.HIGH
         label = policy["confidence_labels"]["high"]
     elif confidence_fraction >= medium_threshold:
         # Linear ramp from medium_factor to high_factor
         frac = (confidence_fraction - medium_threshold) / (high_threshold - medium_threshold)
         factor = medium_factor + frac * (high_factor - medium_factor)
-        level = ConfidenceLevel.MEDIUM
         label = policy["confidence_labels"]["medium"]
     elif confidence_fraction >= low_threshold:
         frac = (confidence_fraction - low_threshold) / (medium_threshold - low_threshold)
         factor = low_factor + frac * (medium_factor - low_factor)
-        level = ConfidenceLevel.LOW
         label = policy["confidence_labels"]["low"]
     else:
         factor = minimum_factor
-        level = ConfidenceLevel.VERY_LOW
         label = policy["confidence_labels"]["very_low"]
 
     factor = round(factor, 4)
@@ -119,11 +115,16 @@ def score_risk(
 
     Returns:
         Tuple of (raw_score, adjusted_score, hard_stops_triggered, trace).
+
     """
     cfg = config or load_config()
     w = cfg.weights
     t = cfg.thresholds
-    policy = cfg.policy
+    hs_cfg = cfg.constants["hard_stops"]
+    depth_min = float(hs_cfg["depth_min_m"])
+    porosity_min = float(hs_cfg["porosity_min_fraction"])
+    permeability_min = float(hs_cfg["permeability_min_md"])
+    depth_info_score = float(cfg.constants["engine"]["depth_informational_score"])
 
     cw = w["component_weights"]
     w_cap: float = float(cw["storage_capacity"])
@@ -134,28 +135,28 @@ def score_risk(
     trace: list[str] = []
 
     # ── Hard stops from depth ─────────────────────────────────────────────────
-    if formation.depth_m is not None and formation.depth_m < 800.0:
+    if formation.depth_m is not None and formation.depth_m < depth_min:
         hs = (
-            f"Hard stop: depth {formation.depth_m:.0f} m < 800 m — "
+            f"Hard stop: depth {formation.depth_m:.0f} m < {depth_min:.0f} m — "
             "CO₂ unlikely to reach supercritical conditions."
         )
         hard_stops.append("depth_below_minimum")
         trace.append(f"HARD STOP: {hs}")
 
     # ── Hard stops from porosity ──────────────────────────────────────────────
-    if formation.porosity is not None and formation.porosity < 0.03:
+    if formation.porosity is not None and formation.porosity < porosity_min:
         hs = (
-            f"Hard stop: porosity {formation.porosity:.3f} < 0.03 — "
+            f"Hard stop: porosity {formation.porosity:.3f} < {porosity_min:.2f} — "
             "insufficient storage capacity for practical injection."
         )
         hard_stops.append("porosity_negligible")
         trace.append(f"HARD STOP: {hs}")
 
     # ── Hard stops from permeability ──────────────────────────────────────────
-    if formation.permeability_md is not None and formation.permeability_md < 0.5:
+    if formation.permeability_md is not None and formation.permeability_md < permeability_min:
         hs = (
-            f"Hard stop: permeability {formation.permeability_md:.2f} mD < 0.5 mD — "
-            "formation effectively impermeable."
+            f"Hard stop: permeability {formation.permeability_md:.2f} mD "
+            f"< {permeability_min:.1f} mD — formation effectively impermeable."
         )
         hard_stops.append("permeability_negligible")
         trace.append(f"HARD STOP: {hs}")
@@ -168,17 +169,20 @@ def score_risk(
     # Deep formations (>4000 m) receive an injectivity adjustment but capacity
     # is unaffected by depth directly — logged for transparency.
     if formation.depth_m is not None:
-        depth_score = piecewise_score(formation.depth_m, t["depth"])  # type: ignore[arg-type]
-        trace.append(f"Depth suitability: {formation.depth_m:.0f} m → depth score {depth_score:.1f}")
+        depth_score = piecewise_score(formation.depth_m, t["depth"])
+        trace.append(
+            f"Depth suitability: {formation.depth_m:.0f} m → depth score {depth_score:.1f}"
+        )
     else:
-        depth_score = 50.0
-        trace.append("Depth: not available → depth score 50.0 (informational, not weighted)")
+        depth_score = depth_info_score
+        trace.append(
+            f"Depth: not available → depth score {depth_info_score:.1f} "
+            "(informational, not weighted)"
+        )
 
     # ── Raw composite ─────────────────────────────────────────────────────────
     raw_score = round(
-        w_cap * capacity.composite
-        + w_inj * injectivity.composite
-        + w_cont * containment.composite,
+        w_cap * capacity.composite + w_inj * injectivity.composite + w_cont * containment.composite,
         2,
     )
     trace.append(
@@ -195,7 +199,8 @@ def score_risk(
     data_conf = score_data_confidence(formation, cfg)
     adjusted_score = round(raw_score * data_conf.confidence_factor, 2)
     trace.append(
-        f"Adjusted score = {raw_score:.1f} × {data_conf.confidence_factor:.4f} = {adjusted_score:.1f}"
+        f"Adjusted score = {raw_score:.1f} × {data_conf.confidence_factor:.4f} "
+        f"= {adjusted_score:.1f}"
     )
 
     return raw_score, adjusted_score, hard_stops, trace

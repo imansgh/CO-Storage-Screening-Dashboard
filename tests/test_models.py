@@ -10,7 +10,6 @@ from cssd.models.enums import (
     ConfidenceLevel,
     RecommendationDecision,
     ReservoirType,
-    StructuralSetting,
     SuitabilityCategory,
 )
 from cssd.models.formation import FormationData
@@ -31,7 +30,7 @@ class TestFormationData:
             FormationData(formation_id="X", name="Y", unknown_field=1)  # type: ignore[call-arg]
 
     def test_immutability(self, excellent_formation: FormationData) -> None:
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             excellent_formation.depth_m = 999.0  # type: ignore[misc]
 
     def test_invalid_formation_id_pattern(self) -> None:
@@ -76,9 +75,7 @@ class TestFormationData:
             FormationData(formation_id="A" * 65, name="Name")
 
     def test_caprock_quality_enum(self) -> None:
-        f = FormationData(
-            formation_id="X", name="Y", caprock_quality=CaprockQuality.GOOD
-        )
+        f = FormationData(formation_id="X", name="Y", caprock_quality=CaprockQuality.GOOD)
         assert f.caprock_quality == CaprockQuality.GOOD
 
     def test_reservoir_type_enum(self) -> None:

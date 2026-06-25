@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from cssd.models.enums import (
     CaprockQuality,
-    ConfidenceLevel,
     RecommendationDecision,
     ReservoirType,
     StructuralSetting,
@@ -61,18 +60,24 @@ class ComponentScoreResponse(BaseModel):
 
 
 class CapacityScoreResponse(ComponentScoreResponse):
+    """Capacity component score response with sub-scores."""
+
     porosity_score: float
     net_thickness_score: float
     areal_extent_score: float
 
 
 class InjectivityScoreResponse(ComponentScoreResponse):
+    """Injectivity component score response with sub-scores."""
+
     permeability_score: float
     pressure_margin_score: float
     temperature_score: float
 
 
 class ContainmentScoreResponse(ComponentScoreResponse):
+    """Containment component score response with sub-scores."""
+
     caprock_thickness_score: float
     caprock_quality_score: float
     fault_proximity_score: float
@@ -82,6 +87,8 @@ class ContainmentScoreResponse(ComponentScoreResponse):
 
 
 class DataConfidenceResponse(BaseModel):
+    """Data-confidence score response."""
+
     model_config = ConfigDict(extra="forbid")
 
     available_count: int

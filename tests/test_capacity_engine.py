@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from cssd.capacity_engine import score_capacity
 from cssd.models.enums import ReservoirType, StructuralSetting
@@ -28,7 +29,8 @@ class TestCapacityEngine:
 
     def test_missing_porosity_uses_neutral(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             net_thickness_m=80.0,
             reservoir_type=ReservoirType.SALINE_AQUIFER,
         )
@@ -37,7 +39,8 @@ class TestCapacityEngine:
 
     def test_missing_thickness_uses_neutral(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             porosity=0.20,
             reservoir_type=ReservoirType.SALINE_AQUIFER,
         )
@@ -50,7 +53,7 @@ class TestCapacityEngine:
 
     def test_immutable_result(self, excellent_formation: FormationData) -> None:
         result = score_capacity(excellent_formation)
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             result.composite = 99.0  # type: ignore[misc]
 
     def test_monotonicity_porosity(self) -> None:
@@ -71,16 +74,20 @@ class TestCapacityEngine:
 
     def test_saline_aquifer_higher_than_coal_seam(self) -> None:
         f_saline = FormationData(
-            formation_id="S", name="S",
+            formation_id="S",
+            name="S",
             reservoir_type=ReservoirType.SALINE_AQUIFER,
             structural_setting=StructuralSetting.ANTICLINE,
         )
         f_coal = FormationData(
-            formation_id="C", name="C",
+            formation_id="C",
+            name="C",
             reservoir_type=ReservoirType.COAL_SEAM,
             structural_setting=StructuralSetting.ANTICLINE,
         )
-        assert score_capacity(f_saline).areal_extent_score > score_capacity(f_coal).areal_extent_score
+        assert (
+            score_capacity(f_saline).areal_extent_score > score_capacity(f_coal).areal_extent_score
+        )
 
     def test_determinism(self, excellent_formation: FormationData) -> None:
         r1 = score_capacity(excellent_formation)

@@ -33,6 +33,7 @@ class FormationData(BaseModel):
         distance_to_faults_km: Minimum distance to mapped faults, km.
         legacy_well_density_per_km2: Legacy well count per km² of storage complex.
         data_quality_notes: Free-text notes on data provenance and limitations.
+
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")

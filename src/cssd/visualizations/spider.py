@@ -31,6 +31,7 @@ def spider_chart(assessment: StorageAssessment, *, height: int = 500) -> go.Figu
 
     Returns:
         Plotly Figure object.
+
     """
     values = [
         assessment.capacity.porosity_score,

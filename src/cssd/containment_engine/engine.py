@@ -24,8 +24,6 @@ from cssd.models.scores import ContainmentScore
 
 __all__ = ["score_containment"]
 
-_NEUTRAL_SCORE = 25.0
-
 
 def score_containment(
     formation: FormationData,
@@ -40,10 +38,15 @@ def score_containment(
     Returns:
         :class:`ContainmentScore` with sub-scores, composite, hard-stop
         status, and calculation trace.
+
     """
     cfg = config or load_config()
     t = cfg.thresholds
     w = cfg.weights
+    neutral = float(cfg.constants["engine"]["neutral_score"])
+    hs_cfg = cfg.constants["hard_stops"]
+    caprock_thin_max = float(hs_cfg["caprock_poor_quality_thickness_max_m"])
+    fault_min_km = float(hs_cfg["fault_distance_min_km"])
 
     sub_w = w["containment_sub_weights"]
     w_cap_t: float = float(sub_w["caprock_thickness"])
@@ -63,15 +66,14 @@ def score_containment(
             f"sub-score {cap_t_score:.1f} (weight {w_cap_t:.2f})"
         )
     else:
-        cap_t_score = _NEUTRAL_SCORE
+        cap_t_score = neutral
         trace.append(
-            f"Caprock thickness: not available → neutral {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_cap_t:.2f})"
+            f"Caprock thickness: not available → neutral {neutral:.1f} (weight {w_cap_t:.2f})"
         )
 
     # ── Caprock quality sub-score ─────────────────────────────────────────────
     if formation.caprock_quality is not None:
-        quality_scores: dict[str, float] = t["caprock_quality"]["category_scores"]  # type: ignore[index]
+        quality_scores: dict[str, float] = t["caprock_quality"]["category_scores"]
         cap_q_score = float(
             quality_scores.get(formation.caprock_quality.value, quality_scores["unknown"])
         )
@@ -80,10 +82,9 @@ def score_containment(
             f"sub-score {cap_q_score:.1f} (weight {w_cap_q:.2f})"
         )
     else:
-        cap_q_score = _NEUTRAL_SCORE
+        cap_q_score = neutral
         trace.append(
-            f"Caprock quality: not available → neutral {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_cap_q:.2f})"
+            f"Caprock quality: not available → neutral {neutral:.1f} (weight {w_cap_q:.2f})"
         )
 
     # Hard stop: poor caprock + thin seal
@@ -91,11 +92,11 @@ def score_containment(
         formation.caprock_quality is not None
         and formation.caprock_quality.value == "poor"
         and formation.caprock_thickness_m is not None
-        and formation.caprock_thickness_m < 10.0
+        and formation.caprock_thickness_m < caprock_thin_max
     ):
         hard_stop_triggered = True
         hard_stop_reason = (
-            "Hard stop: caprock quality rated 'poor' with thickness < 10 m — "
+            f"Hard stop: caprock quality rated 'poor' with thickness < {caprock_thin_max:.0f} m — "
             "containment risk unacceptable."
         )
         trace.append(f"HARD STOP: {hard_stop_reason}")
@@ -107,33 +108,35 @@ def score_containment(
             f"Fault proximity: {formation.distance_to_faults_km:.2f} km → "
             f"sub-score {fault_score:.1f} (weight {w_fault:.2f})"
         )
-        if formation.distance_to_faults_km < 0.2:
+        if formation.distance_to_faults_km < fault_min_km:
             hard_stop_triggered = True
-            hs = "Hard stop: mapped fault within 200 m — structural integrity not confirmed."
+            hs = (
+                f"Hard stop: mapped fault within {fault_min_km * 1000:.0f} m — "
+                "structural integrity not confirmed."
+            )
             if hard_stop_reason is None:
                 hard_stop_reason = hs
             trace.append(f"HARD STOP: {hs}")
     else:
-        fault_score = _NEUTRAL_SCORE
+        fault_score = neutral
         trace.append(
-            f"Fault proximity: not available → neutral {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_fault:.2f})"
+            f"Fault proximity: not available → neutral {neutral:.1f} (weight {w_fault:.2f})"
         )
 
     # ── Legacy well density sub-score ─────────────────────────────────────────
     if formation.legacy_well_density_per_km2 is not None:
         well_score = inverted_piecewise_score(
-            formation.legacy_well_density_per_km2, t["legacy_well_density"]  # type: ignore[arg-type]
+            formation.legacy_well_density_per_km2,
+            t["legacy_well_density"],
         )
         trace.append(
             f"Legacy well density: {formation.legacy_well_density_per_km2:.3f} wells/km² → "
             f"sub-score {well_score:.1f} (weight {w_wells:.2f})"
         )
     else:
-        well_score = _NEUTRAL_SCORE
+        well_score = neutral
         trace.append(
-            f"Legacy well density: not available → neutral {_NEUTRAL_SCORE:.1f} "
-            f"(weight {w_wells:.2f})"
+            f"Legacy well density: not available → neutral {neutral:.1f} (weight {w_wells:.2f})"
         )
 
     # ── Weighted composite ────────────────────────────────────────────────────

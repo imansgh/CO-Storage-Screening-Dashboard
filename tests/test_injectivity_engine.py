@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from cssd.injectivity_engine import score_injectivity
 from cssd.models.formation import FormationData
@@ -27,17 +28,22 @@ class TestInjectivityEngine:
 
     def test_missing_permeability_uses_neutral(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
-            depth_m=1500.0, pressure_mpa=15.0, temperature_c=55.0,
+            formation_id="X",
+            name="Y",
+            depth_m=1500.0,
+            pressure_mpa=15.0,
+            temperature_c=55.0,
         )
         result = score_injectivity(f)
         assert result.permeability_score == pytest.approx(25.0)
 
     def test_subcritical_temperature_low_score(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
+            formation_id="X",
+            name="Y",
             temperature_c=20.0,  # below supercritical threshold
-            depth_m=1200.0, pressure_mpa=12.0,
+            depth_m=1200.0,
+            pressure_mpa=12.0,
         )
         result = score_injectivity(f)
         assert result.temperature_score == 0.0
@@ -45,12 +51,18 @@ class TestInjectivityEngine:
     def test_supercritical_temperature_higher_score(self) -> None:
         f_cold = FormationData(formation_id="X", name="Y", temperature_c=32.0)
         f_warm = FormationData(formation_id="X", name="Y", temperature_c=70.0)
-        assert score_injectivity(f_warm).temperature_score > score_injectivity(f_cold).temperature_score
+        assert (
+            score_injectivity(f_warm).temperature_score
+            > score_injectivity(f_cold).temperature_score
+        )
 
     def test_high_temperature_penalty(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y", temperature_c=145.0,
-            depth_m=3000.0, pressure_mpa=30.0,
+            formation_id="X",
+            name="Y",
+            temperature_c=145.0,
+            depth_m=3000.0,
+            pressure_mpa=30.0,
         )
         result = score_injectivity(f)
         assert result.temperature_score == pytest.approx(50.0)
@@ -64,16 +76,20 @@ class TestInjectivityEngine:
 
     def test_pressure_margin_computed(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
-            depth_m=2000.0, pressure_mpa=20.0,
+            formation_id="X",
+            name="Y",
+            depth_m=2000.0,
+            pressure_mpa=20.0,
         )
         result = score_injectivity(f)
         assert result.pressure_margin_score > 0.0
 
     def test_overpressured_formation_low_margin(self) -> None:
         f = FormationData(
-            formation_id="X", name="Y",
-            depth_m=1000.0, pressure_mpa=17.0,  # close to fracture pressure
+            formation_id="X",
+            name="Y",
+            depth_m=1000.0,
+            pressure_mpa=17.0,  # close to fracture pressure
         )
         result = score_injectivity(f)
         assert result.pressure_margin_score < 50.0
@@ -89,5 +105,5 @@ class TestInjectivityEngine:
 
     def test_immutable_result(self, excellent_formation: FormationData) -> None:
         result = score_injectivity(excellent_formation)
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             result.composite = 0.0  # type: ignore[misc]

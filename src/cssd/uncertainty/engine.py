@@ -173,9 +173,7 @@ def monte_carlo_assessment(
     rng = np.random.default_rng(seed)
     # Draw the full standard-normal matrix up front for determinism.
     normals = (
-        rng.standard_normal(size=(len(varying), n_samples))
-        if varying
-        else np.empty((0, n_samples))
+        rng.standard_normal(size=(len(varying), n_samples)) if varying else np.empty((0, n_samples))
     )
 
     samples: dict[str, FloatArray] = {}

@@ -152,17 +152,17 @@ reproducible bit-for-bit and independent of dict insertion order (tested).
 
 ## 4. Engineering review & weaknesses
 
-| ID | Severity | Finding |
-|---|---|---|
-| **W1** | Low | Stale `thresholds.yaml` header comment misdescribed the ramp (omitted `unsuitable_max`/`excellent`). **Fixed** this review. |
-| **W2** | Medium | "No hard-coded numbers" design principle is violated in Python: fracture gradient `0.0181`, neutral score `25.0`, hard-stop thresholds (`800`, `0.03`, `0.5`, `0.2`, `10.0`), hydrostatic gradient/window. They are documented but live in code, not YAML. Moving them to a `constants`/`hard_stops` YAML block is the highest-value remaining refactor; deferred here because it touches trace strings asserted by existing tests and so needs a coordinated test update. |
-| **W3** | Low | `_TOTAL_SCORED_PARAMS = 13` is hard-coded and must match `weights.yaml`; a mismatch would silently skew confidence. A startup consistency check (assert `len(data_confidence_sub_weights) == 13`) would make this self-validating. |
-| **W4** | Low | `excellent_min` / `overpressure_penalty_min` keys exist in YAML but are unused by the scorer — dead/illusory config. |
-| **W5** | Low | `tornado.py` sensitivity logic is ad-hoc; it should delegate to the new `sensitivity_oat` for a single, tested definition of "sensitivity." |
-| **W6** | Info | Local mypy (newer than CI pin) reports pre-existing `unused-ignore`/overload issues in several engines. Not introduced here; worth a mypy version bump in CI. |
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| **W1** | Low | Stale `thresholds.yaml` header comment misdescribed the ramp (omitted `unsuitable_max`/`excellent`). | **Fixed** (prior review) |
+| **W2** | Medium | "No hard-coded numbers" design principle was violated in Python: fracture gradient `0.0181`, neutral score `25.0`, hard-stop thresholds (`800`, `0.03`, `0.5`, `0.2`, `10.0`), informational depth score `50.0`. | **Fixed** — moved to `constants.yaml`, read through the loader by every engine. Scores and trace strings are **byte-identical** (verified); values pinned by `tests/test_constants.py`. The hydrostatic gradient/window deliberately remains a shared code constant because it is an input-validation contract, not a scoring parameter (see §2.6 and `assumptions.md`). |
+| **W3** | Low | `_TOTAL_SCORED_PARAMS = 13` must match `weights.yaml`; a mismatch would silently skew confidence. | **Fixed** — `ConfigLoader.validate()` asserts the count and that every weight group sums to 1.0; covered by `tests/test_config_loader.py::TestConfigValidation`. |
+| **W4** | Low | `excellent_min` / `overpressure_penalty_min` keys exist in YAML but are unused by the scorer — dead/illusory config. | **Mitigated** — `validate()` now enforces `excellent_min == good_max`, converting `excellent_min` from dead config into a checked documentation invariant. The penalty-onset keys remain documentation-only by design (see §2.1). |
+| **W5** | Low | `tornado.py` sensitivity logic was ad-hoc and mislabelled (a "±20-point" title over a hard-coded ±30 % raw perturbation). | **Fixed** — `tornado_chart` now delegates to `sensitivity_oat`, giving a single tested definition of sensitivity; pinned by `tests/test_visualizations.py`. The cosmetic-only `swing` kwarg (never used in computation) was replaced by an honest `perturbation` fraction. |
+| **W6** | Info | Local mypy (newer than CI pin) reported pre-existing `unused-ignore`/overload issues in several engines. | **Fixed** — the whole tree is clean under `mypy --strict`; a CI mypy-version bump is still recommended. |
 
-The new `uncertainty` module is clean under `ruff` and adds **zero** mypy
-errors under the strict configuration.
+The `uncertainty` module and the new `constants.yaml` wiring are clean under
+`ruff` and add **zero** errors under `mypy --strict`.
 
 ---
 
@@ -197,16 +197,21 @@ these are recommendations to locate, not claims that they say a specific number.
 1. **(Done)** Deterministic uncertainty + sensitivity module, tests, docs.
 2. **(Done)** Correct the stale scoring-ramp documentation; document the
    piecewise discontinuity; pin it with a regression test.
-3. **(Medium, next)** Externalise the hard-coded Python constants (W2) into a
-   `constants.yaml` read by the loader, updating trace-assertion tests in lock-
-   step. Backward-compatible numerically.
-4. **(Low)** Add a config self-consistency check (W3) and remove or wire up the
-   unused YAML keys (W4).
-5. **(Low)** Refactor `tornado.py` to consume `sensitivity_oat` (W5).
-6. **(Low, breaking — opt-in)** Continuous piecewise variant (§3.1).
-7. **(Portfolio)** Add the recommended references (§5) and a validation note
-   against any published basin screening dataset, clearly labelled as
-   indicative.
+3. **(Done)** Externalise the hard-coded Python constants (W2) into
+   `constants.yaml` read by the loader. Scores and traces verified
+   byte-identical; values pinned by `tests/test_constants.py`.
+4. **(Done)** Config self-consistency check `ConfigLoader.validate()` (W3) and
+   `excellent_min == good_max` invariant (W4), covered by
+   `tests/test_config_loader.py::TestConfigValidation`.
+5. **(Done)** `tornado.py` now consumes `sensitivity_oat` (W5),
+   pinned by `tests/test_visualizations.py`.
+6. **(Low, breaking — opt-in, still open)** Continuous piecewise variant (§3.1):
+   ramp `good → excellent` across `good_max .. excellent_min`. Deferred to keep
+   backward-compatible outputs and the existing regression suite.
+7. **(Portfolio, still open)** Add the recommended references (§5) and a
+   validation note against a published basin screening dataset, clearly
+   labelled as indicative. This is the single highest-value remaining item for
+   external credibility (see §7).
 
 ---
 

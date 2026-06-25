@@ -18,6 +18,7 @@ def radar_chart(assessment: StorageAssessment, *, height: int = 450) -> go.Figur
 
     Returns:
         Plotly Figure object.
+
     """
     categories = ["Storage Capacity", "Injectivity", "Containment Security"]
     values = [

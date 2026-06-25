@@ -50,6 +50,7 @@ def create_app() -> FastAPI:
 
     Returns:
         Configured :class:`FastAPI` instance.
+
     """
     app = FastAPI(
         title="CO₂ Storage Screening Dashboard API",

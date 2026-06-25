@@ -11,13 +11,13 @@ Produces a single-formation screening report with:
 from __future__ import annotations
 
 import io
-from datetime import datetime
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
+    Flowable,
     HRFlowable,
     Paragraph,
     SimpleDocTemplate,
@@ -50,6 +50,7 @@ def build_pdf(assessment: StorageAssessment) -> bytes:
 
     Returns:
         Raw PDF bytes.
+
     """
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -67,12 +68,14 @@ def build_pdf(assessment: StorageAssessment) -> bytes:
     h1 = ParagraphStyle("h1", parent=styles["Heading1"], fontSize=16, spaceAfter=6)
     h2 = ParagraphStyle("h2", parent=styles["Heading2"], fontSize=12, spaceAfter=4)
     body = ParagraphStyle("body", parent=styles["Normal"], fontSize=9, leading=13)
-    small = ParagraphStyle("small", parent=styles["Normal"], fontSize=8, leading=12, textColor=colors.grey)
+    small = ParagraphStyle(
+        "small", parent=styles["Normal"], fontSize=8, leading=12, textColor=colors.grey
+    )
     bold_body = ParagraphStyle("bold_body", parent=body, fontName="Helvetica-Bold")
 
     cat_colour = _CATEGORY_COLOURS.get(assessment.category.value, colors.grey)
 
-    story = []
+    story: list[Flowable] = []
 
     # ── Title ─────────────────────────────────────────────────────────────────
     story.append(Paragraph("CO₂ Storage Screening Report", h1))
@@ -92,20 +95,24 @@ def build_pdf(assessment: StorageAssessment) -> bytes:
         ["Confidence Level", str(assessment.confidence_level)],
     ]
     exec_table = Table(exec_data, colWidths=[55 * mm, 110 * mm])
-    exec_table.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2C3E50")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#F8F9FA"), colors.white]),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("BACKGROUND", (1, 5), (1, 5), cat_colour),
-        ("TEXTCOLOR", (1, 5), (1, 5), colors.white),
-        ("FONTNAME", (1, 5), (1, 5), "Helvetica-Bold"),
-    ]))
+    exec_table.setStyle(
+        TableStyle(
+            [
+                ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 9),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2C3E50")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#F8F9FA"), colors.white]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("BACKGROUND", (1, 5), (1, 5), cat_colour),
+                ("TEXTCOLOR", (1, 5), (1, 5), colors.white),
+                ("FONTNAME", (1, 5), (1, 5), "Helvetica-Bold"),
+            ]
+        )
+    )
     story.append(exec_table)
     story.append(Spacer(1, 4 * mm))
 
@@ -148,18 +155,22 @@ def build_pdf(assessment: StorageAssessment) -> bytes:
         ],
     ]
     score_table = Table(score_data, colWidths=[45 * mm, 30 * mm, 90 * mm])
-    score_table.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#34495E")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#ECF0F1"), colors.white]),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
-        ("ALIGN", (1, 0), (1, -1), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-    ]))
+    score_table.setStyle(
+        TableStyle(
+            [
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#34495E")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#ECF0F1"), colors.white]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+                ("ALIGN", (1, 0), (1, -1), "CENTER"),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ]
+        )
+    )
     story.append(score_table)
     story.append(Spacer(1, 3 * mm))
 
@@ -174,7 +185,12 @@ def build_pdf(assessment: StorageAssessment) -> bytes:
     if assessment.hard_stops_triggered:
         story.append(Paragraph("Hard-Stop Criteria Triggered", h2))
         for hs in assessment.hard_stops_triggered:
-            story.append(Paragraph(f"⚠ {hs}", ParagraphStyle("warn", parent=body, textColor=colors.red)))
+            story.append(
+                Paragraph(
+                    f"⚠ {hs}",
+                    ParagraphStyle("warn", parent=body, textColor=colors.red),
+                )
+            )
         story.append(Spacer(1, 3 * mm))
 
     # ── Required actions ──────────────────────────────────────────────────────
@@ -204,8 +220,9 @@ def build_pdf(assessment: StorageAssessment) -> bytes:
     disclaimer = (
         "DISCLAIMER: This report is produced by the CO₂ Storage Screening Dashboard, "
         "a transparent preliminary screening tool. Results represent engineering judgements "
-        "based on conservative assumptions and publicly available guidelines (ISO 27914, IPCC SRCCS, "
-        "NETL Best Practices). They do not constitute a reservoir simulation, a regulatory approval, "
+        "based on conservative assumptions and publicly available guidelines "
+        "(ISO 27914, IPCC SRCCS, NETL Best Practices). They do not constitute a "
+        "reservoir simulation, a regulatory approval, "
         "or a bankable resource estimate. All assumptions and thresholds are documented in the "
         "configuration files supplied with the software."
     )
