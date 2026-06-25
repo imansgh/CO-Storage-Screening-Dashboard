@@ -2,7 +2,7 @@
 
 > **Transparent, engineering-oriented decision-support platform for preliminary screening of geological CO₂ storage opportunities.**
 
-[![CI](https://github.com/isagf/co2-storage-screening-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/isagf/co2-storage-screening-dashboard/actions)
+[![CI](https://github.com/imansgh/co2-storage-screening-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/imansgh/co2-storage-screening-dashboard/actions)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)

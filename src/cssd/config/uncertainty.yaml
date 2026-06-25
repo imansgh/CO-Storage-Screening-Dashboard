@@ -1,0 +1,66 @@
+# Default per-parameter input uncertainty for Monte Carlo propagation.
+#
+# These coefficients describe the *epistemic* uncertainty in each screening
+# input — i.e. how well the single reported value is known — NOT the natural
+# spatial variability of the property across the formation.
+#
+# IMPORTANT — these defaults are ENGINEERING-JUDGEMENT placeholders only.
+# They are deliberately conservative, order-of-magnitude estimates intended to
+# make the uncertainty machinery usable out of the box. They are NOT
+# basin-specific and MUST be replaced with values derived from the actual
+# measurement programme (log/core analysis precision, seismic depth conversion
+# error, well-test repeatability, etc.) before any quantitative use. See
+# docs/uncertainty.md and docs/scientific_review.md.
+#
+# For each parameter:
+#   distribution : "normal"     → additive Gaussian, scaled by cv (coefficient
+#                                 of variation = std / |mean|).
+#                  "lognormal"  → multiplicative; cv is the geometric
+#                                 coefficient of variation. Use for strictly
+#                                 positive, right-skewed quantities such as
+#                                 permeability.
+#   cv           : coefficient of variation (std / mean), dimensionless.
+#
+# Samples are always clipped to the physical bounds enforced by
+# FormationData, and sampled reservoir pressure is additionally clipped to the
+# hydrostatic-consistency window used by the input validator, so every
+# realisation remains a physically admissible formation.
+
+defaults:
+  depth_m:
+    # Seismic depth conversion / pick uncertainty. Typically small.
+    distribution: normal
+    cv: 0.05
+  pressure_mpa:
+    # Reservoir pressure from RFT/DST or regional gradient.
+    distribution: normal
+    cv: 0.10
+  temperature_c:
+    # Bottom-hole temperature, corrected logs.
+    distribution: normal
+    cv: 0.05
+  porosity:
+    # Log/core derived effective porosity.
+    distribution: normal
+    cv: 0.12
+  permeability_md:
+    # Permeability is classically log-normally distributed; the geometric
+    # spread is wide even for a single horizon.
+    distribution: lognormal
+    cv: 0.50
+  net_thickness_m:
+    distribution: normal
+    cv: 0.20
+  salinity_g_per_l:
+    distribution: normal
+    cv: 0.15
+  caprock_thickness_m:
+    distribution: normal
+    cv: 0.25
+  distance_to_faults_km:
+    # Mapped fault location uncertainty (seismic resolution).
+    distribution: normal
+    cv: 0.30
+  legacy_well_density_per_km2:
+    distribution: normal
+    cv: 0.20

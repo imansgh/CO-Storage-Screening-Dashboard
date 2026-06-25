@@ -1,0 +1,62 @@
+# Component weights for the composite storage suitability score.
+#
+# Each top-level section defines the weight of a primary scoring component
+# (must sum to 1.0) and the sub-weights within that component (must also
+# sum to 1.0 within their section).
+#
+# Basis: SPE CCS technical guidance and NETL Best Practices Manuals suggest
+# that containment security is the critical gating factor; capacity and
+# injectivity are secondary differentiators. Data confidence is applied as
+# a multiplicative penalty rather than an additive component.
+#
+# All values are dimensionless fractions. Do not insert hard-coded numbers
+# in source code — reference this file through the config loader.
+
+component_weights:
+  storage_capacity: 0.30
+  injectivity: 0.30
+  containment_security: 0.40
+  # data_confidence is handled as a score multiplier, not an additive term.
+  # See recommendation_policy.yaml for confidence-penalty thresholds.
+
+storage_capacity_sub_weights:
+  # Porosity determines the void space available for CO2 occupancy.
+  porosity: 0.45
+  # Net thickness sets the total injectable column height.
+  net_thickness: 0.40
+  # Areal extent (proxy metric from reservoir type + structural setting).
+  areal_extent_proxy: 0.15
+
+injectivity_sub_weights:
+  # Permeability governs injectivity index and well deliverability.
+  permeability: 0.55
+  # Pressure margin relative to fracture pressure controls injection window.
+  pressure_margin: 0.25
+  # Temperature affects CO2 density and phase behaviour at reservoir conditions.
+  temperature_suitability: 0.20
+
+containment_sub_weights:
+  # Caprock thickness: thicker seals tolerate greater uncertainty.
+  caprock_thickness: 0.25
+  # Caprock integrity/quality: direct measure of seal competence.
+  caprock_quality: 0.35
+  # Fault proximity: closer faults increase containment risk.
+  fault_proximity: 0.25
+  # Legacy well density: each penetration is a potential leakage pathway.
+  legacy_well_density: 0.15
+
+data_confidence_sub_weights:
+  # Each parameter contributes equally to overall data confidence.
+  depth: 0.07
+  pressure: 0.07
+  temperature: 0.07
+  porosity: 0.10
+  permeability: 0.10
+  net_thickness: 0.10
+  salinity: 0.06
+  caprock_quality: 0.10
+  caprock_thickness: 0.08
+  reservoir_type: 0.05
+  structural_setting: 0.05
+  distance_to_faults: 0.08
+  legacy_well_density: 0.07

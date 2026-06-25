@@ -1,0 +1,247 @@
+# Screening thresholds for geological CO2 storage suitability.
+#
+# All numeric ranges are based on published literature ranges for saline
+# aquifer and depleted field storage (ISO 27914:2017, IPCC SRCCS, NETL
+# Best Practices). Values represent conservative engineering judgements
+# and should be reviewed for each specific basin or regulatory context.
+#
+# Scoring functions map a continuous parameter value to a [0, 100] sub-score
+# via piecewise-linear interpolation (see config/loader.py:piecewise_score).
+# Each parameter block specifies four ascending breakpoints and five score
+# anchors. For a value v the score is:
+#   - v <= unsuitable_max          → 'unsuitable' score (floor)
+#   - unsuitable_max .. poor_max   → ramps 'unsuitable' → 'poor'
+#   - poor_max .. fair_max         → ramps 'poor' → 'fair'
+#   - fair_max .. good_max         → ramps 'fair' → 'good'
+#   - v > good_max                 → 'excellent' score (cap)
+# NOTE: the function is monotonic but, by design, steps from the 'good' anchor
+# up to the 'excellent' cap at good_max (excellent_min is documentation only and
+# is not read by the scorer). This is a deliberate, conservative simplification;
+# see docs/scientific_review.md ("Piecewise scoring continuity").
+# Inverted parameters (where lower is better, e.g. fault distance, legacy well
+# density) are handled by inverted_piecewise_score and noted in their blocks.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STORAGE CAPACITY PARAMETERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+porosity:
+  # Effective porosity fraction (dimensionless, 0–1).
+  # Reference: NETL BP-Storage, saline aquifers typically 0.10–0.30.
+  unit: "fraction"
+  breakpoints:
+    unsuitable_max: 0.03
+    poor_max: 0.08
+    fair_max: 0.15
+    good_max: 0.22
+    excellent_min: 0.22
+  scores:
+    unsuitable: 0.0
+    poor: 20.0
+    fair: 50.0
+    good: 75.0
+    excellent: 100.0
+
+net_thickness:
+  # Net reservoir thickness, metres.
+  # Reference: IPCC SRCCS Ch.5 – formations >20 m considered viable.
+  unit: "m"
+  breakpoints:
+    unsuitable_max: 5.0
+    poor_max: 20.0
+    fair_max: 50.0
+    good_max: 100.0
+    excellent_min: 100.0
+  scores:
+    unsuitable: 0.0
+    poor: 20.0
+    fair: 50.0
+    good: 75.0
+    excellent: 100.0
+
+areal_extent_proxy:
+  # Dimensionless proxy score derived from reservoir_type and structural_setting.
+  # Assigned categorically by the capacity engine (see capacity_engine/engine.py).
+  reservoir_type_scores:
+    saline_aquifer: 100.0
+    depleted_gas_field: 85.0
+    depleted_oil_field: 70.0
+    coal_seam: 40.0
+    basalt: 60.0
+    shale: 30.0
+    unknown: 25.0
+  structural_setting_multipliers:
+    anticline: 1.00
+    structural_trap: 0.90
+    stratigraphic_trap: 0.80
+    open_aquifer: 0.70
+    fault_bounded: 0.55
+    unknown: 0.50
+
+# ─────────────────────────────────────────────────────────────────────────────
+# INJECTIVITY PARAMETERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+permeability:
+  # Effective horizontal permeability, millidarcies (mD).
+  # Reference: SPE 139428 – formations >10 mD considered good for CCS.
+  unit: "mD"
+  breakpoints:
+    unsuitable_max: 0.5
+    poor_max: 5.0
+    fair_max: 20.0
+    good_max: 100.0
+    excellent_min: 100.0
+  scores:
+    unsuitable: 0.0
+    poor: 20.0
+    fair: 50.0
+    good: 80.0
+    excellent: 100.0
+
+pressure_margin:
+  # Ratio: (fracture pressure - reservoir pressure) / fracture pressure.
+  # Dimensionless (0–1). Larger margin → more injection headroom.
+  # Conservative assumption: margin < 0.15 is high-risk.
+  unit: "fraction"
+  breakpoints:
+    unsuitable_max: 0.05
+    poor_max: 0.15
+    fair_max: 0.25
+    good_max: 0.40
+    excellent_min: 0.40
+  scores:
+    unsuitable: 0.0
+    poor: 15.0
+    fair: 50.0
+    good: 80.0
+    excellent: 100.0
+
+temperature_suitability:
+  # Reservoir temperature, deg C.
+  # CO2 must be supercritical: Tc = 31.1°C, Pc = 7.38 MPa.
+  # Practical injection: >35°C at depth. Above ~120°C raises material concerns.
+  unit: "degC"
+  breakpoints:
+    unsuitable_max: 30.0
+    poor_max: 35.0
+    fair_max: 60.0
+    good_max: 100.0
+    excellent_min: 100.0
+    high_temp_penalty_min: 130.0
+  scores:
+    unsuitable: 0.0
+    poor: 25.0
+    fair: 60.0
+    good: 90.0
+    excellent: 100.0
+    high_temp_penalty: 50.0
+
+depth:
+  # Formation top depth, metres below surface (positive downward).
+  # CO2 requires supercritical conditions: typically achieved at >800 m.
+  # Reference: IPCC SRCCS – minimum 800 m depth for storage.
+  unit: "m"
+  breakpoints:
+    unsuitable_max: 500.0
+    poor_max: 800.0
+    fair_max: 1200.0
+    good_max: 2500.0
+    excellent_min: 2500.0
+    overpressure_penalty_min: 4000.0
+  scores:
+    unsuitable: 0.0
+    poor: 30.0
+    fair: 60.0
+    good: 90.0
+    excellent: 100.0
+    overpressure_penalty: 70.0
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CONTAINMENT PARAMETERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+caprock_thickness:
+  # Caprock thickness, metres. Thicker seals tolerate more uncertainty.
+  # Reference: DNV GL guidelines recommend ≥20 m for primary seal.
+  unit: "m"
+  breakpoints:
+    unsuitable_max: 5.0
+    poor_max: 20.0
+    fair_max: 50.0
+    good_max: 100.0
+    excellent_min: 100.0
+  scores:
+    unsuitable: 0.0
+    poor: 20.0
+    fair: 50.0
+    good: 80.0
+    excellent: 100.0
+
+caprock_quality:
+  # Categorical quality rating of the caprock. Assigned by geologist/engineer.
+  # Maps directly to a score; no interpolation.
+  category_scores:
+    excellent: 100.0
+    good: 80.0
+    moderate: 55.0
+    poor: 25.0
+    unknown: 10.0
+
+fault_proximity:
+  # Minimum distance to mapped faults, km. Scored inversely (closer = worse).
+  # Reference: NETL BP-Storage – 1 km buffer recommended.
+  unit: "km"
+  breakpoints:
+    unsuitable_max: 0.2
+    poor_max: 0.5
+    fair_max: 1.0
+    good_max: 3.0
+    excellent_min: 3.0
+  scores:
+    unsuitable: 0.0
+    poor: 20.0
+    fair: 50.0
+    good: 80.0
+    excellent: 100.0
+
+legacy_well_density:
+  # Number of legacy wells per km² within the storage complex footprint.
+  # Scored inversely (more wells = higher leakage risk).
+  # Reference: IEAGHG 2011/06 – each penetration needs individual assessment.
+  unit: "wells/km2"
+  breakpoints:
+    excellent_max: 0.05
+    good_max: 0.2
+    fair_max: 0.5
+    poor_max: 1.0
+    unsuitable_min: 1.0
+  scores:
+    excellent: 100.0
+    good: 80.0
+    fair: 50.0
+    poor: 20.0
+    unsuitable: 0.0
+
+# ─────────────────────────────────────────────────────────────────────────────
+# COMPOSITE SUITABILITY CATEGORIES
+# ─────────────────────────────────────────────────────────────────────────────
+
+suitability_categories:
+  # Composite score boundaries (0–100).
+  # Applied to the final weighted score AFTER data-confidence penalty.
+  excellent:
+    min_score: 80.0
+    label: "Excellent"
+  good:
+    min_score: 65.0
+    label: "Good"
+  moderate:
+    min_score: 45.0
+    label: "Moderate"
+  marginal:
+    min_score: 25.0
+    label: "Marginal"
+  unsuitable:
+    min_score: 0.0
+    label: "Unsuitable"

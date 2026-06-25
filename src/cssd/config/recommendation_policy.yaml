@@ -1,0 +1,182 @@
+# Recommendation policy for CO2 storage screening.
+#
+# Defines how composite suitability scores and confidence levels are mapped
+# to textual recommendations and required actions.
+#
+# Design principle: each decision is accompanied by a mandatory explanation
+# string and a list of required_actions so that outputs are never ambiguous.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DATA CONFIDENCE PENALTY
+# ─────────────────────────────────────────────────────────────────────────────
+
+data_confidence:
+  # Data confidence is computed as the fraction of parameters that are
+  # available and non-null. It is applied as a multiplicative penalty to
+  # the raw composite score: adjusted_score = raw_score * confidence_factor.
+  #
+  # The penalty function is piecewise:
+  #   confidence >= high_threshold  → factor = 1.0 (no penalty)
+  #   medium_threshold <= c < high  → factor = linear ramp from medium_factor to 1.0
+  #   low_threshold <= c < medium   → factor = linear ramp from low_factor to medium_factor
+  #   below low_threshold           → factor = minimum_factor
+  high_threshold: 0.85
+  medium_threshold: 0.60
+  low_threshold: 0.40
+  high_factor: 1.00
+  medium_factor: 0.85
+  low_factor: 0.65
+  minimum_factor: 0.40
+
+  # Confidence labels for reporting.
+  confidence_labels:
+    high: "High (≥85% parameters available)"
+    medium: "Medium (60–84% parameters available)"
+    low: "Low (40–59% parameters available)"
+    very_low: "Very Low (<40% parameters available)"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HARD-STOP CRITERIA
+# ─────────────────────────────────────────────────────────────────────────────
+
+hard_stops:
+  # Any formation meeting one or more hard-stop criteria is immediately
+  # classified as "Not recommended" regardless of composite score.
+  # Hard stops represent conditions where storage is physically or
+  # technically not viable under current understanding.
+
+  - criterion: "depth_below_minimum"
+    description: "Formation top depth < 800 m — CO2 unlikely to reach supercritical conditions."
+    threshold_parameter: "depth_m"
+    threshold_value: 800.0
+    comparison: "less_than"
+
+  - criterion: "caprock_unsuitable"
+    description: "Caprock quality rated 'poor' with thickness < 10 m — containment risk unacceptable."
+    # Composite hard stop evaluated in risk engine logic.
+
+  - criterion: "fault_too_close"
+    description: "Mapped fault within 200 m — structural integrity not confirmed."
+    threshold_parameter: "distance_to_faults_km"
+    threshold_value: 0.2
+    comparison: "less_than"
+
+  - criterion: "porosity_negligible"
+    description: "Porosity < 3% — insufficient storage capacity for practical injection."
+    threshold_parameter: "porosity"
+    threshold_value: 0.03
+    comparison: "less_than"
+
+  - criterion: "permeability_negligible"
+    description: "Permeability < 0.5 mD — formation effectively impermeable to CO2 injection."
+    threshold_parameter: "permeability_md"
+    threshold_value: 0.5
+    comparison: "less_than"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RECOMMENDATION RULES
+# ─────────────────────────────────────────────────────────────────────────────
+
+recommendations:
+  # Rules are evaluated in order. The first matching rule is applied.
+  # 'adjusted_score' is the composite score after data-confidence penalty.
+  # 'category' corresponds to suitability_categories in thresholds.yaml.
+
+  - decision: "Suitable"
+    trigger:
+      category: ["Excellent", "Good"]
+      min_adjusted_score: 65.0
+      min_confidence: "medium"
+      no_hard_stops: true
+    explanation: >
+      Formation meets all primary screening criteria for CO2 storage.
+      Capacity, injectivity, and containment indicators are within acceptable
+      ranges. Data confidence is sufficient for preliminary assessment.
+    required_actions:
+      - "Proceed to site characterisation phase."
+      - "Commission detailed seismic interpretation of structural geometry."
+      - "Initiate baseline monitoring plan design."
+      - "Review regulatory notification requirements for the jurisdiction."
+    caution_notes: []
+
+  - decision: "Suitable with caution"
+    trigger:
+      category: ["Excellent", "Good", "Moderate"]
+      min_adjusted_score: 50.0
+      min_confidence: "low"
+      no_hard_stops: true
+    explanation: >
+      Formation scores above moderate threshold but one or more secondary
+      risk indicators (lower data confidence, moderate caprock, or structural
+      uncertainty) warrant additional diligence before committing to
+      characterisation expenditure.
+    required_actions:
+      - "Identify and address dominant limiting factors before advancing."
+      - "Confirm caprock continuity with additional seismic or well data."
+      - "Validate permeability and porosity estimates with core analysis."
+    caution_notes:
+      - "Score may be revised materially as data gaps are filled."
+      - "Conservative project economics should be applied."
+
+  - decision: "Additional characterisation required"
+    trigger:
+      category: ["Moderate"]
+      min_adjusted_score: 35.0
+      min_confidence: "any"
+      no_hard_stops: true
+    explanation: >
+      Formation shows potential but significant uncertainties in one or more
+      key parameters prevent a reliable assessment. Additional data collection
+      is required before a screening decision can be made.
+    required_actions:
+      - "Acquire targeted well log data for dominant uncertain parameters."
+      - "Re-assess after filling identified data gaps."
+      - "Consider analogue field comparisons to bound key parameters."
+    caution_notes:
+      - "Do not advance to characterisation phase without filling data gaps."
+
+  - decision: "Further study required"
+    trigger:
+      category: ["Marginal"]
+      min_adjusted_score: 15.0
+      min_confidence: "any"
+      no_hard_stops: false
+    explanation: >
+      Formation scores in the marginal range. Significant deficiencies in
+      capacity, injectivity, or containment metrics, or very low data
+      confidence, make a positive screening outcome unlikely under current
+      understanding. A focused technical study is needed before any resource
+      commitment.
+    required_actions:
+      - "Conduct detailed technical review of dominant limiting factors."
+      - "Evaluate whether data gaps, if filled, could change the category."
+      - "Consider de-prioritising relative to higher-confidence opportunities."
+    caution_notes:
+      - "Formation unlikely to progress without fundamental improvement in key parameters."
+
+  - decision: "Not recommended"
+    trigger:
+      category: ["Unsuitable"]
+      min_adjusted_score: 0.0
+      min_confidence: "any"
+      no_hard_stops: false
+    explanation: >
+      Formation does not meet minimum screening criteria for geological CO2
+      storage. One or more hard-stop criteria are triggered, or the composite
+      score is below the viable threshold. Further evaluation is not warranted
+      under current technical understanding.
+    required_actions:
+      - "Document screening outcome and rationale in project records."
+      - "No further characterisation recommended without fundamental re-evaluation."
+    caution_notes:
+      - "Hard-stop criteria, if triggered, represent conditions not resolvable by additional data."
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DOMINANT LIMITING FACTOR REPORTING
+# ─────────────────────────────────────────────────────────────────────────────
+
+limiting_factor_threshold:
+  # Sub-scores below this value are flagged as dominant limiting factors.
+  below_score: 40.0
+  # Maximum number of limiting factors to report in the summary.
+  max_reported: 3

@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it using the following metadata."
+type: software
+title: "CO₂ Storage Screening Dashboard"
+version: 0.1.0
+date-released: 2026-06-23
+license: MIT
+abstract: >
+  A transparent, engineering-oriented decision-support platform for preliminary
+  screening of geological CO₂ storage opportunities. Implements a four-component
+  scoring framework (storage capacity, injectivity, containment security, data
+  confidence) with fully externalized configuration and explainable outputs.
+  Designed for subsurface engineers transitioning into geoenergy and carbon
+  capture and storage (CCS) practice.
+authors:
+  - family-names: Saghafifar
+    given-names: Iman
+keywords:
+  - CO2 storage
+  - carbon capture and storage
+  - CCS
+  - geological storage screening
+  - subsurface engineering
+  - geoenergy
+  - energy transition
+  - decision support
+repository-code: "https://github.com/isagf/co2-storage-screening-dashboard"
