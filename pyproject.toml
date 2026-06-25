@@ -94,6 +94,8 @@ module = [
     "streamlit",
     "reportlab",
     "reportlab.*",
+    "openpyxl",
+    "openpyxl.*",
     "uvicorn",
 ]
 ignore_missing_imports = true
