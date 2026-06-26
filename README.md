@@ -29,8 +29,8 @@ This project demonstrates the transition from petroleum engineering towards **ge
 └──────────────────────┬───────────────────────────────────────────┘
                        │
 ┌──────────────────────▼───────────────────────────────────────────┐
-│              Service Layer                                        │
-│   run_assessment()       run_batch_assessment()                   │
+│              Service Layer                                       │
+│   run_assessment()       run_batch_assessment()                  │
 └──────┬───────────────┬──────────────┬────────────────────────────┘
        │               │              │
   Capacity        Injectivity    Containment ──► Hard Stops
