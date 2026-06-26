@@ -124,8 +124,8 @@ Any of the following conditions immediately classifies a formation as **Not reco
 
 ```bash
 # Clone the repository
-git clone https://github.com/isagf/co2-storage-screening-dashboard.git
-cd co2-storage-screening-dashboard
+git clone https://github.com/imansgh/CO-Storage-Screening-Dashboard.git
+cd CO-Storage-Screening-Dashboard
 
 # Create and activate a virtual environment
 python -m venv .venv
@@ -168,6 +168,29 @@ print(f"Score: {result.adjusted_score:.1f} | Category: {result.category.value}")
 print(f"Decision: {result.recommendation.value}")
 print(f"Limiting factors: {result.dominant_limiting_factors}")
 ```
+
+### Command Line (`cssd`)
+
+The `cssd` console script screens formations from JSON without writing any Python:
+
+```bash
+# Screen a single formation and print a summary
+cssd assess formation.json
+
+# Screen a portfolio (JSON array) and print a ranked table
+cssd batch portfolio.json
+
+# Emit a report instead of a summary (json | excel | pdf)
+cssd assess formation.json --format pdf -o report.pdf
+cssd batch portfolio.json --format excel -o portfolio.xlsx
+
+# Read from stdin and inspect the active configuration
+cat formation.json | cssd assess -
+cssd config
+```
+
+Input JSON fields map directly onto `FormationData`. Use `--config <dir>` to
+point at a custom configuration directory.
 
 ### Streamlit Dashboard
 
